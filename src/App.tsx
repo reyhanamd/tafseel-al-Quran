@@ -1,0 +1,1014 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React from "react";
+import { Sidebar } from "@/components/layout/Sidebar";
+import { SurahView } from "@/components/quran/SurahView";
+import { SurahDirectoryView } from "@/components/quran/SurahDirectoryView";
+import { HadithView } from "@/components/quran/HadithView";
+import { MediaView } from "@/components/media/MediaView";
+import { LibraryView } from "@/components/library/LibraryView";
+import { PlayerBar } from "@/components/layout/PlayerBar";
+import { BottomNav } from "@/components/layout/BottomNav";
+import { useAppStore } from "@/stores/useAppStore";
+import { useHadithStore } from "@/stores/useHadithStore";
+import { fetchSurahsList, fetchSurahAyahs, fetchQuranEncEditions } from "@/lib/api";
+import { APP_IMAGES } from "@/lib/images";
+import {
+  ArrowRight,
+  BookOpen,
+  BookText,
+  ChevronDown,
+  Download,
+  ExternalLink,
+  FileText,
+  Github,
+  Headphones,
+  Library as LibraryIcon,
+} from "lucide-react";
+import { motion, AnimatePresence } from "motion/react";
+
+const MOTIVATIONAL_QUOTES = [
+  {
+    text: "Verily, in the remembrance of Allah do hearts find rest.",
+    reference: "Surah Ar-Ra'd 13:28",
+  },
+  {
+    text: "And We have certainly made the Quran easy for remembrance.",
+    reference: "Surah Al-Qamar 54:17",
+  },
+  {
+    text: "Read! In the name of your Lord who created.",
+    reference: "Surah Al-Alaq 96:1",
+  },
+];
+
+const FEATURED_SURAHS = [
+  { number: 1, name: "Al-Fatihah", arabic: "الفاتحة", meaning: "The Opening" },
+  { number: 18, name: "Al-Kahf", arabic: "الكهف", meaning: "The Cave" },
+  { number: 36, name: "Ya-Sin", arabic: "يس", meaning: "Ya Sin" },
+  { number: 55, name: "Ar-Rahman", arabic: "الرحمن", meaning: "The Beneficent" },
+  { number: 67, name: "Al-Mulk", arabic: "الملك", meaning: "The Sovereignty" },
+];
+
+const HOME_FAQS = [
+  {
+    q: "How do I change the Qur'an translation or Tafsir language?",
+    a: "Open any Surah and use the language selector at the top right of the Surah banner to switch between Saheeh International, Al-Mukhtasar Arabic Tafsir, Urdu, French, Turkish, Indonesian, and dozens of QuranEnc editions.",
+  },
+  {
+    q: "What is the difference between Classical Books and Encyclopedia?",
+    a: "Classical Books gives you direct access to the 7 canonical Hadith collections (Bukhari, Muslim, Tirmidhi, Abu Dawood, Ibn Majah, An-Nasa'i, and Mishkat) with chapter and search filters. Encyclopedia brings multilingual scholarly explanations, lessons, and word meanings from HadeethEnc, IslamHouse Sunnah, and Risalat Al-Haramain.",
+  },
+  {
+    q: "How does the audio player work?",
+    a: "Tap Listen on any Surah, verse, or audio lecture to start playback in the bottom mini player. Tap anywhere on that bottom bar to open the full-screen player with synced verses, Tafsir footnotes, playback speed, and queue controls.",
+  },
+  {
+    q: "Where are my saved verses stored?",
+    a: "Your bookmarked ayahs are saved automatically in your browser under the Saved tab so you can jump back to any verse anytime.",
+  },
+];
+
+const API_SOURCES = [
+  {
+    name: "Islamic Content Portal",
+    host: "dev.islamiccontent.org",
+    url: "https://dev.islamiccontent.org/",
+    scope: "Core Islamic API Directory",
+    detail: "Reference directory unifying authentic Qur'an translations, Hadith encyclopedias, and multilingual Islamic media libraries.",
+  },
+  {
+    name: "Al-Quran Cloud API",
+    host: "api.alquran.cloud/v1",
+    url: "https://alquran.cloud/api",
+    scope: "114 Surahs · Arabic & Audio",
+    detail: "Complete Uthmani Qur'anic text, Surah metadata, and verse-by-verse audio recitations by Mishary Rashid Alafasy.",
+  },
+  {
+    name: "QuranEnc API",
+    host: "quranenc.com/api/v1",
+    url: "https://quranenc.com/en/home",
+    scope: "Translations & Tafsir",
+    detail: "Multilingual Qur'an translation editions, Al-Mukhtasar Tafsir, and expandable scholarly footnotes per ayah.",
+  },
+  {
+    name: "HadithAPI (Classical Books)",
+    host: "hadithapi.com/api",
+    url: "https://hadithapi.com/",
+    scope: "40,465+ Classical Hadiths",
+    detail: "Canonical collections including Sahih Bukhari, Sahih Muslim, Jami' Al-Tirmidhi, Abu Dawood, Ibn Majah, An-Nasa'i, and Mishkat with chapters and Urdu/Arabic/English.",
+  },
+  {
+    name: "HadeethEnc API",
+    host: "hadeethenc.com/api/v1",
+    url: "https://hadeethenc.com/",
+    scope: "Multilingual Hadith Encyclopedia",
+    detail: "Categorized narrations in 30+ languages complete with scholarly explanations, lessons/benefits, and Arabic vocabulary meanings.",
+  },
+  {
+    name: "IslamHouse API v3",
+    host: "api3.islamhouse.com/v3",
+    url: "https://islamhouse.com/",
+    scope: "Videos, Audio, Books & Fatwas",
+    detail: "Verified multimedia archive powering Video Programs, MP3 Audio Lectures, Whole Qur'an Reciters, Books, Articles, Fatwas, Khutbahs, and Sunnah items.",
+  },
+  {
+    name: "Risalat Al-Haramain API",
+    host: "risala.prh.gov.sa",
+    url: "https://risala.prh.gov.sa/",
+    scope: "Two Holy Mosques Portal",
+    detail: "Presidency of Religious Affairs of the Two Holy Mosques database for Qur'an Tafseer, Prophetic Hadiths, and searchable publications.",
+  },
+];
+
+export default function App() {
+  const {
+    activeSurah,
+    mobileTab,
+    desktopTab,
+    surahsList,
+    setSurahsList,
+    setActiveSurah,
+    setActiveAyahs,
+    setIsLoading,
+    setDesktopTab,
+    setMobileTab,
+    quranTranslationKey,
+    quranEditions,
+    setQuranEditions,
+  } = useAppStore();
+  const { activeCollectionId, fetchCollectionData } = useHadithStore();
+  const [quoteIndex, setQuoteIndex] = React.useState(0);
+  const [openFaqIndex, setOpenFaqIndex] = React.useState<number | null>(0);
+  const [showAllHomePdfs, setShowAllHomePdfs] = React.useState(false);
+
+  React.useEffect(() => {
+    const interval = setInterval(() => {
+      setQuoteIndex((prev) => (prev + 1) % MOTIVATIONAL_QUOTES.length);
+    }, 8000);
+    return () => clearInterval(interval);
+  }, []);
+
+  React.useEffect(() => {
+    if (quranEditions.length === 0) {
+      fetchQuranEncEditions()
+        .then((list) => {
+          if (list.length > 0) setQuranEditions(list);
+        })
+        .catch(() => {});
+    }
+  }, [quranEditions.length, setQuranEditions]);
+
+  const openSurahByNumber = async (surahNumber: number) => {
+    useHadithStore.getState().setActiveCollectionId(null);
+    setDesktopTab("surahs");
+    setMobileTab("surahs");
+    setIsLoading(true);
+    try {
+      let list = surahsList;
+      if (list.length === 0) {
+        list = await fetchSurahsList();
+        setSurahsList(list);
+      }
+      const target = list.find((s) => s.number === surahNumber) || list[0];
+      if (target) {
+        setActiveSurah(target);
+        const ayahs = await fetchSurahAyahs(target.number, quranTranslationKey);
+        setActiveAyahs(ayahs);
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const openSurahsPage = () => {
+    setActiveSurah(null);
+    useHadithStore.getState().setActiveCollectionId(null);
+    setDesktopTab("surahs");
+    setMobileTab("surahs");
+  };
+
+  const openHadithCollection = (collectionId: string) => {
+    setActiveSurah(null);
+    setDesktopTab("hadith");
+    setMobileTab("hadith");
+    fetchCollectionData(collectionId);
+  };
+
+  const openMediaTab = () => {
+    setActiveSurah(null);
+    useHadithStore.getState().setActiveCollectionId(null);
+    setDesktopTab("media");
+    setMobileTab("media");
+  };
+
+  const openLibraryTab = () => {
+    setActiveSurah(null);
+    useHadithStore.getState().setActiveCollectionId(null);
+    setDesktopTab("library");
+    setMobileTab("library");
+  };
+
+  const homePdfEditions = quranEditions.filter((ed) => ed.pdf_url || ed.pdf_pure_url);
+  const featuredPdfEdition =
+    homePdfEditions.find((ed) => ed.key === "english_rwwad") || homePdfEditions[0];
+
+  const showMedia = !activeSurah && !activeCollectionId && (desktopTab === "media" || mobileTab === "media");
+  const showLibrary = !activeSurah && !activeCollectionId && (desktopTab === "library" || mobileTab === "library");
+  const showSurahDirectory =
+    !activeSurah &&
+    !activeCollectionId &&
+    !showMedia &&
+    !showLibrary &&
+    (desktopTab === "surahs" || mobileTab === "surahs");
+  const showMobileDrawer =
+    !activeSurah &&
+    !activeCollectionId &&
+    !showMedia &&
+    !showLibrary &&
+    !showSurahDirectory &&
+    (mobileTab === "bookmarks" || mobileTab === "hadith");
+
+  return (
+    <div className="flex h-screen w-full overflow-hidden bg-brand-background">
+      {/* Sidebar - Desktop Only */}
+      <div className="hidden md:block border-r border-stone-200/70 h-full">
+        <Sidebar />
+      </div>
+
+      {/* Main Content Area */}
+      <main className="flex-1 relative flex flex-col min-w-0 h-full overflow-hidden bg-brand-background">
+        <AnimatePresence mode="wait">
+          {activeSurah ? (
+            <motion.div
+              key="surah"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              className="flex-1 flex flex-col min-h-0 h-full"
+            >
+              <SurahView />
+            </motion.div>
+          ) : activeCollectionId ? (
+            <motion.div
+              key="hadith-view"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              className="flex-1 flex flex-col min-h-0 h-full w-full"
+            >
+              <HadithView />
+            </motion.div>
+          ) : showMedia ? (
+            <motion.div
+              key="media-view"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              className="flex-1 flex flex-col min-h-0 h-full w-full"
+            >
+              <MediaView />
+            </motion.div>
+          ) : showLibrary ? (
+            <motion.div
+              key="library-view"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              className="flex-1 flex flex-col min-h-0 h-full w-full"
+            >
+              <LibraryView />
+            </motion.div>
+          ) : showSurahDirectory ? (
+            <motion.div
+              key="surah-directory"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              className="flex-1 flex flex-col min-h-0 h-full w-full"
+            >
+              <SurahDirectoryView />
+            </motion.div>
+          ) : showMobileDrawer ? (
+            <motion.div
+              key="mobile-drawer"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 20 }}
+              className="md:hidden flex-1 h-full w-full bg-white"
+            >
+              <Sidebar />
+            </motion.div>
+          ) : (
+            <motion.div
+              key="hero"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="flex-1 overflow-y-auto bg-brand-background pb-24"
+            >
+              {/* Luminous Sanctuary Hero dissolving naturally into #FDFBF7 alabaster */}
+              <div className="relative h-[46vh] min-h-[320px] md:h-[52vh] w-full overflow-hidden">
+                <motion.img
+                  src={APP_IMAGES.kaaba}
+                  alt="Masjid al-Haram and the Holy Kaaba in Makkah"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover object-center"
+                  animate={{ scale: [1, 1.05, 1] }}
+                  transition={{ duration: 30, repeat: Infinity, ease: "easeInOut" }}
+                />
+                {/* Soft edge fade into the warm alabaster canvas (#FDFBF7) */}
+                <div className="absolute inset-0 bg-gradient-to-t from-brand-background via-brand-background/20 to-black/15" />
+              </div>
+
+              {/* Open Editorial Home Content on #FDFBF7 Alabaster Canvas */}
+              <div className="relative z-10 max-w-4xl mx-auto px-6 md:px-10 -mt-20 md:-mt-24">
+                <div className="text-center pb-10 border-b border-stone-200/80">
+                  <p className="font-amiri text-2xl md:text-3xl text-brand-accent mb-2 drop-shadow-[0_1px_6px_rgba(253,251,247,0.9)]">
+                    بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
+                  </p>
+                  <h1 className="text-4xl md:text-6xl font-playfair font-bold text-stone-900 tracking-tight mb-5">
+                    Tafseel-al-Qur'an
+                  </h1>
+
+                  {/* Rotating Verse Quote */}
+                  <div className="min-h-[76px] flex flex-col items-center justify-center mb-7">
+                    <AnimatePresence mode="wait">
+                      <motion.div
+                        key={quoteIndex}
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -8 }}
+                        transition={{ duration: 0.7 }}
+                        className="text-center"
+                      >
+                        <p className="text-base md:text-xl text-stone-700 font-playfair italic max-w-2xl leading-relaxed mb-2">
+                          "{MOTIVATIONAL_QUOTES[quoteIndex].text}"
+                        </p>
+                        <p className="text-[11px] font-mono text-brand-accent uppercase tracking-[0.25em]">
+                          {MOTIVATIONAL_QUOTES[quoteIndex].reference}
+                        </p>
+                      </motion.div>
+                    </AnimatePresence>
+                  </div>
+
+                  {/* Single Primary Gold Action */}
+                  <div className="flex items-center justify-center gap-6">
+                    <button
+                      type="button"
+                      onClick={openSurahsPage}
+                      className="inline-flex items-center gap-2.5 bg-brand-accent text-white px-7 py-3 rounded-full text-xs font-semibold uppercase tracking-widest hover:opacity-95 transition-opacity shadow-sm"
+                    >
+                      <span>Start Reading Qur'an</span>
+                      <ArrowRight size={15} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Unboxed 4-Column Quick Pathways (Hairline Dividers Only) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:gap-x-8 py-8 border-b border-stone-200/80">
+                  <button
+                    type="button"
+                    onClick={() => openHadithCollection("sahih-bukhari")}
+                    className="text-left py-4 sm:py-2 group"
+                  >
+                    <div className="flex items-center gap-2 text-brand-accent text-xs font-mono uppercase tracking-wider mb-1.5">
+                      <BookOpen size={14} />
+                      <span>Classical Books</span>
+                    </div>
+                    <h2 className="font-playfair text-lg font-bold text-stone-900 group-hover:text-brand-accent transition-colors">
+                      7 Hadith Collections
+                    </h2>
+                    <p className="text-xs text-stone-500 mt-1 leading-relaxed">
+                      40,465+ narrations from Bukhari, Muslim, Tirmidhi & more
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => openHadithCollection("hadeethenc")}
+                    className="text-left py-4 sm:py-2 group"
+                  >
+                    <div className="flex items-center gap-2 text-brand-accent text-xs font-mono uppercase tracking-wider mb-1.5">
+                      <BookText size={14} />
+                      <span>Encyclopedia</span>
+                    </div>
+                    <h2 className="font-playfair text-lg font-bold text-stone-900 group-hover:text-brand-accent transition-colors">
+                      HadeethEnc & Sunnah
+                    </h2>
+                    <p className="text-xs text-stone-500 mt-1 leading-relaxed">
+                      Scholarly explanations, lessons & word meanings
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={openMediaTab}
+                    className="text-left py-4 sm:py-2 group"
+                  >
+                    <div className="flex items-center gap-2 text-brand-accent text-xs font-mono uppercase tracking-wider mb-1.5">
+                      <Headphones size={14} />
+                      <span>Recitations & Media</span>
+                    </div>
+                    <h2 className="font-playfair text-lg font-bold text-stone-900 group-hover:text-brand-accent transition-colors">
+                      Audio & Video
+                    </h2>
+                    <p className="text-xs text-stone-500 mt-1 leading-relaxed">
+                      Full Qur'an reciters, audio lectures & video programs
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={openLibraryTab}
+                    className="text-left py-4 sm:py-2 group"
+                  >
+                    <div className="flex items-center gap-2 text-brand-accent text-xs font-mono uppercase tracking-wider mb-1.5">
+                      <LibraryIcon size={14} />
+                      <span>Tafsir & Books</span>
+                    </div>
+                    <h2 className="font-playfair text-lg font-bold text-stone-900 group-hover:text-brand-accent transition-colors">
+                      Islamic Library
+                    </h2>
+                    <p className="text-xs text-stone-500 mt-1 leading-relaxed">
+                      Qur'an Tafseer, scholarly books, articles & fatwas
+                    </p>
+                  </button>
+                </div>
+
+                {/* Featured Surahs Quick-Jump Row (Open Hairline Strip) */}
+                <div className="py-8 border-b border-stone-200/80">
+                  <p className="text-[11px] font-mono uppercase tracking-[0.25em] text-stone-400 mb-4">
+                    Recommended Surahs
+                  </p>
+                  <div className="divide-y divide-stone-200/70">
+                    {FEATURED_SURAHS.map((surah) => (
+                      <button
+                        key={surah.number}
+                        type="button"
+                        onClick={() => openSurahByNumber(surah.number)}
+                        className="w-full py-3.5 flex items-center justify-between gap-4 text-left group hover:bg-stone-900/[0.02] transition-colors"
+                      >
+                        <div className="flex items-baseline gap-4 min-w-0">
+                          <span className="font-mono text-xs text-stone-400 tabular-nums w-6">
+                            {String(surah.number).padStart(2, "0")}
+                          </span>
+                          <span className="font-playfair text-base md:text-lg font-semibold text-stone-900 group-hover:text-brand-accent transition-colors">
+                            Surah {surah.name}
+                          </span>
+                          <span className="text-xs text-stone-500 hidden sm:inline">
+                            {surah.meaning}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-4 shrink-0">
+                          <span className="font-amiri text-xl text-brand-accent">
+                            {surah.arabic}
+                          </span>
+                          <ArrowRight
+                            size={15}
+                            className="text-stone-400 group-hover:text-brand-accent group-hover:translate-x-0.5 transition-all"
+                          />
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* About Section (2-Column Editorial Story + Sanctuary Imagery) */}
+                <section className="py-12 border-b border-stone-200/80 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                  <div className="lg:col-span-7 space-y-4">
+                    <p className="text-[11px] font-mono uppercase tracking-[0.25em] text-brand-accent">
+                      About Tafseel-al-Qur'an
+                    </p>
+                    <h2 className="font-playfair text-2xl md:text-3xl font-bold text-stone-900 leading-snug">
+                      A serene space for reading revelation, Prophetic wisdom, and authentic scholarship.
+                    </h2>
+                    <p className="text-sm md:text-base text-stone-600 leading-relaxed">
+                      Tafseel-al-Qur'an brings together the complete Holy Qur'an with verse-by-verse recitation and multilingual Tafsir footnotes, alongside separated access to both classical Hadith collections and modern encyclopedia explanations.
+                    </p>
+                    <p className="text-sm md:text-base text-stone-600 leading-relaxed">
+                      Designed without visual clutter or distractions, every Surah, Hadith narration, audio lecture, scholarly book, and fatwa rests on an open reading canvas tailored for daily reflection and deeper study.
+                    </p>
+                    <div className="pt-3 border-t border-stone-200/70 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
+                      <span className="text-stone-500">
+                        Curated &amp; Built by{" "}
+                        <span className="font-semibold text-stone-900">Rehan Ahmad</span>
+                      </span>
+                      <a
+                        href="https://github.com/reyhanamd"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 font-mono text-brand-accent hover:text-stone-900 transition-colors"
+                      >
+                        <Github size={13} />
+                        <span>@reyhanamd</span>
+                        <ExternalLink size={11} />
+                      </a>
+                    </div>
+                  </div>
+                  <div className="lg:col-span-5">
+                    <div className="overflow-hidden rounded-xl aspect-[4/3] bg-stone-100">
+                      <img
+                        src={APP_IMAGES.manuscript}
+                        alt="Illuminated Qur'anic manuscript calligraphy"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <p className="text-xs font-playfair italic text-stone-500 mt-2.5">
+                      Preserving the classical sciences of Qur'an, Tafsir, and Hadith in one quiet archive.
+                    </p>
+                  </div>
+                </section>
+
+                {/* Collection Overview Figures (Unboxed Tabular Strip) */}
+                <section className="py-10 border-b border-stone-200/80 grid grid-cols-2 lg:grid-cols-4 gap-8">
+                  <div>
+                    <p className="font-playfair text-3xl md:text-4xl font-bold text-stone-900 tabular-nums">
+                      114
+                    </p>
+                    <p className="text-xs font-mono uppercase tracking-wider text-brand-accent mt-1">
+                      Surahs
+                    </p>
+                    <p className="text-xs text-stone-500 mt-1">
+                      6,236 verses with audio & Tafsir
+                    </p>
+                  </div>
+                  <div>
+                    <p className="font-playfair text-3xl md:text-4xl font-bold text-stone-900 tabular-nums">
+                      40,465+
+                    </p>
+                    <p className="text-xs font-mono uppercase tracking-wider text-brand-accent mt-1">
+                      Classical Hadiths
+                    </p>
+                    <p className="text-xs text-stone-500 mt-1">
+                      7 major canonical collections
+                    </p>
+                  </div>
+                  <div>
+                    <p className="font-playfair text-3xl md:text-4xl font-bold text-stone-900 tabular-nums">
+                      30+
+                    </p>
+                    <p className="text-xs font-mono uppercase tracking-wider text-brand-accent mt-1">
+                      Languages
+                    </p>
+                    <p className="text-xs text-stone-500 mt-1">
+                      QuranEnc, HadeethEnc & IslamHouse
+                    </p>
+                  </div>
+                  <div>
+                    <p className="font-playfair text-3xl md:text-4xl font-bold text-stone-900 tabular-nums">
+                      100%
+                    </p>
+                    <p className="text-xs font-mono uppercase tracking-wider text-brand-accent mt-1">
+                      Ad-Free Study
+                    </p>
+                    <p className="text-xs text-stone-500 mt-1">
+                      Open access across all devices
+                    </p>
+                  </div>
+                </section>
+
+                {/* Core Capabilities (3-Column Open Prose) */}
+                <section className="py-12 border-b border-stone-200/80">
+                  <p className="text-[11px] font-mono uppercase tracking-[0.25em] text-stone-400 mb-6">
+                    What You Can Explore
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div className="space-y-2">
+                      <p className="font-mono text-xs text-brand-accent">01. Qur'an & Audio</p>
+                      <h3 className="font-playfair text-lg font-bold text-stone-900">
+                        Synced Recitation & Tafsir
+                      </h3>
+                      <p className="text-sm text-stone-600 leading-relaxed">
+                        Listen continuously or ayah-by-ayah, expand scholarly footnotes inline, bookmark verses, and open the full-screen player anytime.
+                      </p>
+                    </div>
+                    <div className="space-y-2">
+                      <p className="font-mono text-xs text-brand-accent">02. Dual Hadith Archive</p>
+                      <h3 className="font-playfair text-lg font-bold text-stone-900">
+                        Books & Encyclopedia
+                      </h3>
+                      <p className="text-sm text-stone-600 leading-relaxed">
+                        Search classical books by chapter, Arabic text, or Hadith number, or browse HadeethEnc explanations, benefits, and vocabulary.
+                      </p>
+                    </div>
+                    <div className="space-y-2">
+                      <p className="font-mono text-xs text-brand-accent">03. Multimedia & Library</p>
+                      <h3 className="font-playfair text-lg font-bold text-stone-900">
+                        Lectures, Books & Fatwas
+                      </h3>
+                      <p className="text-sm text-stone-600 leading-relaxed">
+                        Watch educational Islamic videos, listen to renowned Qur'an reciters, and read verified books, khutbahs, and Risalat Al-Haramain Tafseer.
+                      </p>
+                    </div>
+                  </div>
+                </section>
+
+                {/* Complete Qur'an PDF Editions Showcase with Book Cover */}
+                <section className="py-12 border-b border-stone-200/80 space-y-8">
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+                    <div className="md:col-span-4 flex justify-center md:justify-start">
+                      <a
+                        href={
+                          featuredPdfEdition?.pdf_url ||
+                          "https://quranenc.com/downloads/pdf/english_rwwad.pdf"
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        className="group block w-48 sm:w-52 overflow-hidden rounded-xl shadow-md bg-stone-100"
+                      >
+                        <img
+                          src={
+                            featuredPdfEdition?.pdf_cover ||
+                            "https://quranenc.com/downloads/pdf_covers/english_rwwad.png"
+                          }
+                          alt={
+                            featuredPdfEdition?.title ||
+                            "English Translation - Rowwad Translation Center Qur'an PDF Cover"
+                          }
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            e.currentTarget.src = APP_IMAGES.manuscript;
+                          }}
+                          className="w-full h-auto object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                        />
+                      </a>
+                    </div>
+
+                    <div className="md:col-span-8 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="text-[11px] font-mono uppercase tracking-[0.25em] text-brand-accent">
+                          Complete Qur&apos;an PDF Editions
+                        </p>
+                        {homePdfEditions.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setShowAllHomePdfs((prev) => !prev)}
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-accent hover:text-stone-900 transition-colors"
+                          >
+                            <FileText size={14} />
+                            <span>
+                              {showAllHomePdfs
+                                ? "Hide All PDF Editions"
+                                : `Browse All ${homePdfEditions.length} PDF Editions →`}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+
+                      <h2 className="font-playfair text-2xl md:text-3xl font-bold text-stone-900">
+                        Download All 114 Surahs in PDF
+                      </h2>
+                      <p className="text-sm md:text-base text-stone-600 leading-relaxed max-w-2xl">
+                        Save complete Mushaf editions with translation and footnotes from QuranEnc for offline reading across desktop and mobile.
+                      </p>
+
+                      <div className="pt-2 flex flex-wrap items-center gap-x-6 gap-y-3">
+                        <a
+                          href={
+                            featuredPdfEdition?.pdf_url ||
+                            "https://quranenc.com/downloads/pdf/english_rwwad.pdf"
+                          }
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-2 bg-brand-accent text-white px-5 py-2.5 rounded-full text-xs font-semibold tracking-wider uppercase hover:opacity-95 transition-opacity shadow-sm"
+                        >
+                          <Download size={14} />
+                          <span>
+                            {featuredPdfEdition?.title ||
+                              "English Translation - Rowwad Translation Center"}{" "}
+                            (Full PDF
+                            {featuredPdfEdition?.pdf_size
+                              ? ` · ${(featuredPdfEdition.pdf_size / (1024 * 1024)).toFixed(1)} MB`
+                              : " · 15.1 MB"}
+                            )
+                          </span>
+                        </a>
+
+                        <a
+                          href={
+                            featuredPdfEdition?.pdf_mobile_url ||
+                            "https://quranenc.com/downloads/pdf/english_rwwad.mobile.pdf"
+                          }
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-700 hover:text-brand-accent border-b border-stone-300 hover:border-brand-accent pb-0.5 transition-colors"
+                        >
+                          <FileText size={14} className="text-brand-accent" />
+                          <span>Mobile PDF</span>
+                        </a>
+
+                        {featuredPdfEdition?.pdf_pure_url && (
+                          <a
+                            href={featuredPdfEdition.pdf_pure_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-700 hover:text-brand-accent border-b border-stone-300 hover:border-brand-accent pb-0.5 transition-colors"
+                          >
+                            <FileText size={14} className="text-brand-accent" />
+                            <span>Clean Text PDF</span>
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {showAllHomePdfs && homePdfEditions.length > 0 && (
+                    <div className="pt-6 border-t border-stone-200/70 divide-y divide-stone-200/60 max-h-96 overflow-y-auto">
+                      {homePdfEditions.map((ed) => (
+                        <div
+                          key={ed.key}
+                          className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            {ed.pdf_cover && (
+                              <img
+                                src={ed.pdf_cover}
+                                alt={ed.title}
+                                referrerPolicy="no-referrer"
+                                className="w-8 h-11 object-cover rounded shrink-0 bg-stone-100"
+                              />
+                            )}
+                            <span className="font-mono text-xs font-semibold text-brand-accent uppercase w-7 shrink-0">
+                              {ed.language_iso_code}
+                            </span>
+                            <span className="font-medium text-stone-900 truncate">
+                              {ed.title}
+                            </span>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-4 shrink-0 pl-10 sm:pl-0">
+                            {ed.pdf_url && (
+                              <a
+                                href={ed.pdf_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-xs font-medium text-brand-accent hover:text-stone-900 transition-colors"
+                              >
+                                <Download size={13} />
+                                <span>
+                                  Full PDF
+                                  {ed.pdf_size
+                                    ? ` · ${(ed.pdf_size / (1024 * 1024)).toFixed(1)} MB`
+                                    : ""}
+                                </span>
+                              </a>
+                            )}
+                            {ed.pdf_mobile_url && (
+                              <a
+                                href={ed.pdf_mobile_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-xs text-stone-500 hover:text-brand-accent transition-colors"
+                              >
+                                Mobile PDF
+                              </a>
+                            )}
+                            {ed.pdf_pure_url && (
+                              <a
+                                href={ed.pdf_pure_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-xs text-stone-500 hover:text-brand-accent transition-colors"
+                              >
+                                Text PDF
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+
+                {/* API & Authentic Data Sources Info */}
+                <section className="py-12 border-b border-stone-200/80">
+                  <div className="mb-6">
+                    <p className="text-[11px] font-mono uppercase tracking-[0.25em] text-brand-accent mb-1.5">
+                      Live Integrations & Endpoints
+                    </p>
+                    <h2 className="font-playfair text-2xl font-bold text-stone-900">
+                      API & Authentic Data Sources
+                    </h2>
+                    <p className="text-sm text-stone-600 mt-1.5 max-w-2xl">
+                      All Qur'anic texts, Tafsir footnotes, Hadith collections, audio streams, and scholarly publications are fetched directly from verified Islamic APIs.
+                    </p>
+                  </div>
+
+                  <div className="divide-y divide-stone-200/70">
+                    {API_SOURCES.map((api) => (
+                      <div
+                        key={api.name}
+                        className="py-4 flex flex-col md:flex-row md:items-start justify-between gap-3"
+                      >
+                        <div className="space-y-1 max-w-2xl">
+                          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                            <h3 className="font-playfair text-base font-bold text-stone-900">
+                              {api.name}
+                            </h3>
+                            <span className="text-xs font-mono text-brand-accent">
+                              {api.scope}
+                            </span>
+                          </div>
+                          <p className="text-xs md:text-sm text-stone-600 leading-relaxed">
+                            {api.detail}
+                          </p>
+                        </div>
+                        <a
+                          href={api.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 text-xs font-mono text-stone-500 hover:text-brand-accent transition-colors shrink-0 pt-0.5"
+                        >
+                          <span>{api.host}</span>
+                          <ExternalLink size={12} />
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                {/* Sacred Places Gallery Strip */}
+                <section className="py-12 border-b border-stone-200/80">
+                  <p className="text-[11px] font-mono uppercase tracking-[0.25em] text-stone-400 mb-6">
+                    Sacred Islamic Heritage
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                      <div className="aspect-[16/10] overflow-hidden rounded-xl bg-stone-100">
+                        <img
+                          src={APP_IMAGES.kaaba}
+                          alt="Masjid al-Haram in Makkah"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <p className="font-playfair text-sm font-semibold text-stone-900 mt-2.5">
+                        Al-Masjid al-Haram, Makkah
+                      </p>
+                      <p className="text-xs text-stone-500 mt-0.5">
+                        Sanctuary of the Holy Kaaba
+                      </p>
+                    </div>
+                    <div>
+                      <div className="aspect-[16/10] overflow-hidden rounded-xl bg-stone-100">
+                        <img
+                          src={APP_IMAGES.madinah}
+                          alt="Al-Masjid an-Nabawi in Madinah"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <p className="font-playfair text-sm font-semibold text-stone-900 mt-2.5">
+                        Al-Masjid an-Nabawi, Madinah
+                      </p>
+                      <p className="text-xs text-stone-500 mt-0.5">
+                        Mosque of the Prophet ﷺ & Green Dome
+                      </p>
+                    </div>
+                    <div>
+                      <div className="aspect-[16/10] overflow-hidden rounded-xl bg-stone-100">
+                        <img
+                          src={APP_IMAGES.arches}
+                          alt="Classical Islamic mosque architecture"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <p className="font-playfair text-sm font-semibold text-stone-900 mt-2.5">
+                        Classical Mosque Architecture
+                      </p>
+                      <p className="text-xs text-stone-500 mt-0.5">
+                        Timeless sanctuaries of learning & reflection
+                      </p>
+                    </div>
+                  </div>
+                </section>
+
+                {/* Helpful Guide / FAQ (Open Hairline Accordion) */}
+                <section className="py-12 border-b border-stone-200/80">
+                  <p className="text-[11px] font-mono uppercase tracking-[0.25em] text-stone-400 mb-4">
+                    Quick Guide & Questions
+                  </p>
+                  <div className="divide-y divide-stone-200/70">
+                    {HOME_FAQS.map((faq, idx) => {
+                      const isOpen = openFaqIndex === idx;
+                      return (
+                        <div key={faq.q} className="py-4">
+                          <button
+                            type="button"
+                            onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                            className="w-full flex items-center justify-between gap-4 text-left group"
+                          >
+                            <span className="font-playfair text-base md:text-lg font-semibold text-stone-900 group-hover:text-brand-accent transition-colors">
+                              {faq.q}
+                            </span>
+                            <ChevronDown
+                              size={17}
+                              className={`text-stone-400 shrink-0 transition-transform duration-200 ${
+                                isOpen ? "rotate-180 text-brand-accent" : ""
+                              }`}
+                            />
+                          </button>
+                          {isOpen && (
+                            <p className="text-sm text-stone-600 leading-relaxed mt-3 max-w-3xl">
+                              {faq.a}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {/* Clean Editorial Footer */}
+                <footer className="py-10 space-y-6">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div>
+                      <p className="font-playfair text-xl font-bold text-stone-900">
+                        Tafseel-al-Qur'an
+                      </p>
+                      <p className="text-xs text-stone-500 mt-1">
+                        Qur'an, Tafsir, Hadith & Authentic Islamic Knowledge
+                      </p>
+                    </div>
+                    <nav className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-stone-600">
+                      <button
+                        type="button"
+                        onClick={openSurahsPage}
+                        className="hover:text-brand-accent transition-colors"
+                      >
+                        Surahs
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openHadithCollection("sahih-bukhari")}
+                        className="hover:text-brand-accent transition-colors"
+                      >
+                        Classical Hadith
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openHadithCollection("hadeethenc")}
+                        className="hover:text-brand-accent transition-colors"
+                      >
+                        Encyclopedia
+                      </button>
+                      <button
+                        type="button"
+                        onClick={openMediaTab}
+                        className="hover:text-brand-accent transition-colors"
+                      >
+                        Audio & Video
+                      </button>
+                      <button
+                        type="button"
+                        onClick={openLibraryTab}
+                        className="hover:text-brand-accent transition-colors"
+                      >
+                        Library
+                      </button>
+                    </nav>
+                  </div>
+
+                  <div className="pt-6 border-t border-stone-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[11px] text-stone-500">
+                    <p>
+                      Sources: Al-Quran Cloud · QuranEnc · HadithAPI · HadeethEnc · IslamHouse · Risalat Al-Haramain
+                    </p>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span>© 2026 Tafseel-al-Qur'an</span>
+                      <span className="text-stone-300">·</span>
+                      <span>
+                        Built by <strong className="font-semibold text-stone-800">Rehan Ahmad</strong>
+                      </span>
+                      <span className="text-stone-300">·</span>
+                      <a
+                        href="https://github.com/reyhanamd"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-mono text-brand-accent hover:text-stone-900 transition-colors"
+                      >
+                        <Github size={12} />
+                        <span>github.com/reyhanamd</span>
+                      </a>
+                    </div>
+                  </div>
+                </footer>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Audio Player Bar */}
+        <PlayerBar />
+
+        {/* Mobile Navigation */}
+        <BottomNav />
+      </main>
+    </div>
+  );
+}
