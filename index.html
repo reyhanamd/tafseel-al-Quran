@@ -57,6 +57,9 @@
       property="og:image"
       content="https://tafseel-al-quran.vercel.app/assets/aistudio/file_000000003b948210b0d793f33701051a_154fd145.png"
     />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1024" />
+    <meta property="og:image:height" content="1024" />
     <meta
       property="og:image:alt"
       content="Tafseel-al-Qur'an emblem featuring an open Holy Qur'an and illuminated mosque sanctuary"
@@ -114,10 +117,19 @@
               "@type": "SearchAction",
               "target": {
                 "@type": "EntryPoint",
-                "urlTemplate": "https://tafseel-al-quran.vercel.app/?section=surahs&q={search_term_string}"
+                "urlTemplate": "https://tafseel-al-quran.vercel.app/surahs?q={search_term_string}"
               },
               "query-input": "required name=search_term_string"
             }
+          },
+          {
+            "@type": "ImageObject",
+            "@id": "https://tafseel-al-quran.vercel.app/#logo",
+            "url": "https://tafseel-al-quran.vercel.app/assets/aistudio/file_000000003b948210b0d793f33701051a_154fd145.png",
+            "contentUrl": "https://tafseel-al-quran.vercel.app/assets/aistudio/file_000000003b948210b0d793f33701051a_154fd145.png",
+            "caption": "Tafseel-al-Qur'an emblem featuring an open Holy Qur'an and illuminated mosque sanctuary",
+            "width": 1024,
+            "height": 1024
           },
           {
             "@type": "Person",
@@ -147,56 +159,56 @@
                 "@type": "SiteNavigationElement",
                 "name": "All 114 Qur'an Surahs & Tafsir",
                 "description": "Read all 114 Surahs (6,236 verses) with Uthmani Arabic script, 38+ QuranEnc translations, Al-Mukhtasar Tafsir footnotes, and Mishary Alafasy audio.",
-                "url": "https://tafseel-al-quran.vercel.app/?section=surahs"
+                "url": "https://tafseel-al-quran.vercel.app/surahs"
               },
               {
                 "@type": "SiteNavigationElement",
                 "name": "Hadith & Sunnah Collections (40,465+ Narrations)",
                 "description": "Explore 7 Classical Hadith Books (Bukhari, Muslim, Tirmidhi, Abu Dawood, Ibn Majah, Nasa'i, Mishkat), HadeethEnc Encyclopedia, IslamHouse Sunnah Archive, Risalat Al-Haramain Hadiths, and 160+ Hadith PDFs.",
-                "url": "https://tafseel-al-quran.vercel.app/?section=hadith"
+                "url": "https://tafseel-al-quran.vercel.app/hadith"
               },
               {
                 "@type": "SiteNavigationElement",
                 "name": "Media & Qur'an Reciters (Audio & Video)",
                 "description": "Listen to whole Qur'an recitations, children's teaching recitations, multilingual MP3 audio lectures, and Islamic video programs via IslamHouse v3.",
-                "url": "https://tafseel-al-quran.vercel.app/?section=media"
+                "url": "https://tafseel-al-quran.vercel.app/media"
               },
               {
                 "@type": "SiteNavigationElement",
                 "name": "Islamic Library, Tafseer & In-Page PDF Reader",
                 "description": "Read scholarly books, Risalat Al-Haramain Qur'an Tafseer, articles, fatwas, and Friday Khutbahs with full in-page multi-page PDF viewing.",
-                "url": "https://tafseel-al-quran.vercel.app/?section=library"
+                "url": "https://tafseel-al-quran.vercel.app/library"
               },
               {
                 "@type": "SiteNavigationElement",
                 "name": "Saved Archive & Bookmarks",
                 "description": "Review saved Qur'an verses with footnotes, Hadiths, Library PDFs, and Media with origin links and instant source navigation.",
-                "url": "https://tafseel-al-quran.vercel.app/?section=saved"
+                "url": "https://tafseel-al-quran.vercel.app/saved"
               },
               {
                 "@type": "SiteNavigationElement",
                 "name": "Sahih al-Bukhari (7,276 Hadiths)",
-                "url": "https://tafseel-al-quran.vercel.app/?hadith=sahih-bukhari"
+                "url": "https://tafseel-al-quran.vercel.app/hadith/sahih-bukhari"
               },
               {
                 "@type": "SiteNavigationElement",
                 "name": "Sahih Muslim (7,564 Hadiths)",
-                "url": "https://tafseel-al-quran.vercel.app/?hadith=sahih-muslim"
+                "url": "https://tafseel-al-quran.vercel.app/hadith/sahih-muslim"
               },
               {
                 "@type": "SiteNavigationElement",
                 "name": "HadeethEnc Multilingual Encyclopedia",
-                "url": "https://tafseel-al-quran.vercel.app/?hadith=hadeethenc"
+                "url": "https://tafseel-al-quran.vercel.app/hadith/hadeethenc"
               },
               {
                 "@type": "SiteNavigationElement",
                 "name": "Surah Al-Kahf (Chapter 18)",
-                "url": "https://tafseel-al-quran.vercel.app/?surah=18"
+                "url": "https://tafseel-al-quran.vercel.app/surah/18-al-kahf"
               },
               {
                 "@type": "SiteNavigationElement",
                 "name": "Surah Ya-Sin (Chapter 36)",
-                "url": "https://tafseel-al-quran.vercel.app/?surah=36"
+                "url": "https://tafseel-al-quran.vercel.app/surah/36-yaseen"
               }
             ]
           },
@@ -319,34 +331,34 @@
           <h2>Sections on Tafseel-al-Qur'an</h2>
           <ul>
             <li><a href="/">Home – Sanctuary, Featured Surahs &amp; Complete Qur'an PDFs</a></li>
-            <li><a href="/?section=surahs">All 114 Qur'an Surahs &amp; Mushaf PDFs</a></li>
-            <li><a href="/?section=hadith">Hadith &amp; Sunnah (7 Classical Books &amp; HadeethEnc)</a></li>
-            <li><a href="/?section=media">Media – Whole Qur'an Reciters, Audio Lectures &amp; Videos</a></li>
-            <li><a href="/?section=library">Islamic Library – Books, Qur'an Tafseer, Articles, Fatwas &amp; Khutbahs</a></li>
-            <li><a href="/?section=saved">Saved Archive</a></li>
+            <li><a href="/surahs">All 114 Qur'an Surahs &amp; Mushaf PDFs</a></li>
+            <li><a href="/hadith">Hadith &amp; Sunnah (7 Classical Books &amp; HadeethEnc)</a></li>
+            <li><a href="/media">Media – Whole Qur'an Reciters, Audio Lectures &amp; Videos</a></li>
+            <li><a href="/library">Islamic Library – Books, Qur'an Tafseer, Articles, Fatwas &amp; Khutbahs</a></li>
+            <li><a href="/saved">Saved Archive</a></li>
           </ul>
           <h3>Classical Hadith Collections (40,465+ Narrations)</h3>
           <ul>
-            <li><a href="/?hadith=sahih-bukhari">Sahih Bukhari (7,276 Hadiths · 99 Chapters)</a></li>
-            <li><a href="/?hadith=sahih-muslim">Sahih Muslim (7,564 Hadiths · 56 Chapters)</a></li>
-            <li><a href="/?hadith=al-tirmidhi">Jami' Al-Tirmidhi (3,956 Hadiths · 50 Chapters)</a></li>
-            <li><a href="/?hadith=abu-dawood">Sunan Abu Dawood (5,274 Hadiths · 43 Chapters)</a></li>
-            <li><a href="/?hadith=ibn-e-majah">Sunan Ibn-e-Majah (4,341 Hadiths · 39 Chapters)</a></li>
-            <li><a href="/?hadith=sunan-nasai">Sunan An-Nasa'i (5,761 Hadiths · 52 Chapters)</a></li>
-            <li><a href="/?hadith=mishkat">Mishkat Al-Masabih (6,293 Hadiths · 29 Chapters)</a></li>
-            <li><a href="/?hadith=hadeethenc">HadeethEnc Multilingual Encyclopedia</a></li>
-            <li><a href="/?hadith=islamhouse-sunnah">IslamHouse Sunnah Archive (1,271+ Materials)</a></li>
-            <li><a href="/?hadith=risala-hadith">Risalat Al-Haramain Hadiths</a></li>
-            <li><a href="/?hadith=hadith-pdfs">All Hadith PDF Books (160+ Editions)</a></li>
+            <li><a href="/hadith/sahih-bukhari">Sahih Bukhari (7,276 Hadiths · 99 Chapters)</a></li>
+            <li><a href="/hadith/sahih-muslim">Sahih Muslim (7,564 Hadiths · 56 Chapters)</a></li>
+            <li><a href="/hadith/al-tirmidhi">Jami' Al-Tirmidhi (3,956 Hadiths · 50 Chapters)</a></li>
+            <li><a href="/hadith/abu-dawood">Sunan Abu Dawood (5,274 Hadiths · 43 Chapters)</a></li>
+            <li><a href="/hadith/ibn-e-majah">Sunan Ibn-e-Majah (4,341 Hadiths · 39 Chapters)</a></li>
+            <li><a href="/hadith/sunan-nasai">Sunan An-Nasa'i (5,761 Hadiths · 52 Chapters)</a></li>
+            <li><a href="/hadith/mishkat">Mishkat Al-Masabih (6,293 Hadiths · 29 Chapters)</a></li>
+            <li><a href="/hadith/hadeethenc">HadeethEnc Multilingual Encyclopedia</a></li>
+            <li><a href="/hadith/islamhouse-sunnah">IslamHouse Sunnah Archive (1,271+ Materials)</a></li>
+            <li><a href="/hadith/risala-hadith">Risalat Al-Haramain Hadiths</a></li>
+            <li><a href="/hadith/hadith-pdfs">All Hadith PDF Books (160+ Editions)</a></li>
           </ul>
           <h3>Popular Qur'an Surahs</h3>
           <ul>
-            <li><a href="/?surah=1">Surah 1: Al-Faatiha (The Opening)</a></li>
-            <li><a href="/?surah=2">Surah 2: Al-Baqara (The Cow)</a></li>
-            <li><a href="/?surah=18">Surah 18: Al-Kahf (The Cave)</a></li>
-            <li><a href="/?surah=36">Surah 36: Ya-Sin</a></li>
-            <li><a href="/?surah=55">Surah 55: Ar-Rahman (The Beneficent)</a></li>
-            <li><a href="/?surah=67">Surah 67: Al-Mulk (The Sovereignty)</a></li>
+            <li><a href="/surah/1-al-faatiha">Surah 1: Al-Faatiha (The Opening)</a></li>
+            <li><a href="/surah/2-al-baqara">Surah 2: Al-Baqara (The Cow)</a></li>
+            <li><a href="/surah/18-al-kahf">Surah 18: Al-Kahf (The Cave)</a></li>
+            <li><a href="/surah/36-yaseen">Surah 36: Yaseen</a></li>
+            <li><a href="/surah/55-ar-rahmaan">Surah 55: Ar-Rahmaan (The Beneficent)</a></li>
+            <li><a href="/surah/67-al-mulk">Surah 67: Al-Mulk (The Sovereignty)</a></li>
           </ul>
         </nav>
         <section>

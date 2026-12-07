@@ -8,6 +8,7 @@ import { useAudioStore } from '@/stores/useAudioStore';
 import { useBookmarkStore } from '@/stores/useBookmarkStore';
 import { useHadithStore } from '@/stores/useHadithStore';
 import { fetchSurahsList, fetchSurahAyahs } from '@/lib/api';
+import { getHadithHref, getSurahHref } from '@/lib/routes';
 import { Surah } from '@/lib/types';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -147,10 +148,15 @@ export const Sidebar = () => {
               {filteredSurahs.map((surah) => {
                 const isSelected = activeSurah?.number === surah.number;
                 return (
-                  <button
+                  <a
                     key={surah.number}
-                    type="button"
-                    onClick={() => handleSurahClick(surah)}
+                    href={getSurahHref(surah.number)}
+                    onClick={(e) => {
+                      if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                        e.preventDefault();
+                        handleSurahClick(surah);
+                      }
+                    }}
                     className={cn(
                       'w-full text-left py-3.5 px-2 -mx-2 rounded-lg transition-colors flex items-baseline gap-4 group',
                       isSelected ? 'bg-brand-accent/[0.06]' : 'hover:bg-stone-900/[0.03]'
@@ -187,7 +193,7 @@ export const Sidebar = () => {
                         <span className="truncate ml-2">{surah.englishNameTranslation}</span>
                       </div>
                     </div>
-                  </button>
+                  </a>
                 );
               })}
             </div>
@@ -203,10 +209,15 @@ export const Sidebar = () => {
                     {classicHadithCollections.map((collection) => {
                       const isSelected = !activeSurah && activeCollectionId === collection.id;
                       return (
-                        <button
+                        <a
                           key={collection.id}
-                          type="button"
-                          onClick={() => handleHadithCollectionClick(collection.id)}
+                          href={getHadithHref(collection.id)}
+                          onClick={(e) => {
+                            if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                              e.preventDefault();
+                              handleHadithCollectionClick(collection.id);
+                            }
+                          }}
                           className={cn(
                             'w-full text-left py-3.5 px-2 -mx-2 rounded-lg transition-colors flex items-center gap-3.5 group',
                             isSelected ? 'bg-brand-accent/[0.06]' : 'hover:bg-stone-900/[0.03]'
@@ -234,7 +245,7 @@ export const Sidebar = () => {
                               {collection.subtitle || collection.id}
                             </span>
                           </div>
-                        </button>
+                        </a>
                       );
                     })}
                   </div>
@@ -251,10 +262,15 @@ export const Sidebar = () => {
                     {islamicContentHadith.map((collection) => {
                       const isSelected = !activeSurah && activeCollectionId === collection.id;
                       return (
-                        <button
+                        <a
                           key={collection.id}
-                          type="button"
-                          onClick={() => handleHadithCollectionClick(collection.id)}
+                          href={getHadithHref(collection.id)}
+                          onClick={(e) => {
+                            if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                              e.preventDefault();
+                              handleHadithCollectionClick(collection.id);
+                            }
+                          }}
                           className={cn(
                             'w-full text-left py-3.5 px-2 -mx-2 rounded-lg transition-colors flex items-center gap-3.5 group',
                             isSelected ? 'bg-brand-accent/[0.06]' : 'hover:bg-stone-900/[0.03]'
@@ -282,7 +298,7 @@ export const Sidebar = () => {
                               {collection.subtitle || collection.id}
                             </span>
                           </div>
-                        </button>
+                        </a>
                       );
                     })}
                   </div>
@@ -294,9 +310,14 @@ export const Sidebar = () => {
                   <p className="pb-2 text-[11px] font-mono uppercase tracking-widest text-brand-accent">
                     Complete Hadith PDFs
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => handleHadithCollectionClick(hadithPdfCollection.id)}
+                  <a
+                    href={getHadithHref(hadithPdfCollection.id)}
+                    onClick={(e) => {
+                      if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                        e.preventDefault();
+                        handleHadithCollectionClick(hadithPdfCollection.id);
+                      }
+                    }}
                     className={cn(
                       'w-full text-left py-3.5 px-2 -mx-2 rounded-lg transition-colors flex items-center gap-3.5 group',
                       !activeSurah && activeCollectionId === hadithPdfCollection.id
@@ -328,7 +349,7 @@ export const Sidebar = () => {
                         {hadithPdfCollection.subtitle}
                       </span>
                     </div>
-                  </button>
+                  </a>
                 </div>
               )}
             </div>

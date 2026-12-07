@@ -4,6 +4,7 @@ import React from 'react';
 import { Bookmark, BookOpen, Home, List, Video, Library } from 'lucide-react';
 import { useAppStore, NavTab } from '@/stores/useAppStore';
 import { useHadithStore } from '@/stores/useHadithStore';
+import { getSectionHref } from '@/lib/routes';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -35,16 +36,22 @@ export const BottomNav = () => {
   };
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-[60] md:hidden bg-brand-background/95 backdrop-blur-xl border-t border-stone-200/70 px-3 h-[76px] flex items-center justify-between">
+    <nav aria-label="Mobile Navigation" className="fixed bottom-0 left-0 right-0 z-[60] md:hidden bg-brand-background/95 backdrop-blur-xl border-t border-stone-200/70 px-3 h-[76px] flex items-center justify-between">
       {tabs.map((tab) => {
         const Icon = tab.icon;
         const isActive = mobileTab === tab.id;
 
         return (
-          <button
+          <a
             key={tab.id}
-            type="button"
-            onClick={() => handleTabClick(tab.id)}
+            href={getSectionHref(tab.id)}
+            onClick={(e) => {
+              if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                e.preventDefault();
+                handleTabClick(tab.id);
+              }
+            }}
+            aria-current={isActive ? 'page' : undefined}
             className={cn(
               'relative flex flex-col items-center gap-1 flex-1 py-2 transition-colors',
               isActive ? 'text-brand-accent' : 'text-stone-400 hover:text-stone-700'
@@ -55,7 +62,7 @@ export const BottomNav = () => {
             {isActive && (
               <span className="w-4 h-0.5 rounded-full bg-brand-accent mt-0.5" aria-hidden="true" />
             )}
-          </button>
+          </a>
         );
       })}
     </nav>

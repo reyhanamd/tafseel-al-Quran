@@ -7,783 +7,783 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?section=surahs</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surahs</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://tafseel-al-quran.vercel.app/hadith</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://tafseel-al-quran.vercel.app/media</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?section=hadith</loc>
+    <loc>https://tafseel-al-quran.vercel.app/library</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?section=media</loc>
+    <loc>https://tafseel-al-quran.vercel.app/saved</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://tafseel-al-quran.vercel.app/hadith/sahih-bukhari</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?section=library</loc>
+    <loc>https://tafseel-al-quran.vercel.app/hadith/sahih-muslim</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?section=saved</loc>
+    <loc>https://tafseel-al-quran.vercel.app/hadith/al-tirmidhi</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?hadith=sahih-bukhari</loc>
+    <loc>https://tafseel-al-quran.vercel.app/hadith/abu-dawood</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://tafseel-al-quran.vercel.app/hadith/ibn-e-majah</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://tafseel-al-quran.vercel.app/hadith/sunan-nasai</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://tafseel-al-quran.vercel.app/hadith/mishkat</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://tafseel-al-quran.vercel.app/hadith/hadeethenc</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://tafseel-al-quran.vercel.app/hadith/islamhouse-sunnah</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://tafseel-al-quran.vercel.app/hadith/risala-hadith</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://tafseel-al-quran.vercel.app/hadith/hadith-pdfs</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://tafseel-al-quran.vercel.app/surah/1-al-faatiha</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?hadith=sahih-muslim</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/2-al-baqara</loc>
     <lastmod>2026-12-07</lastmod>
-    <changefreq>weekly</changefreq>
+    <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?hadith=al-tirmidhi</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/3-aal-i-imraan</loc>
     <lastmod>2026-12-07</lastmod>
-    <changefreq>weekly</changefreq>
+    <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?hadith=abu-dawood</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/4-an-nisaa</loc>
     <lastmod>2026-12-07</lastmod>
-    <changefreq>weekly</changefreq>
+    <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?hadith=ibn-e-majah</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/5-al-maaida</loc>
     <lastmod>2026-12-07</lastmod>
-    <changefreq>weekly</changefreq>
+    <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?hadith=sunan-nasai</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/6-al-anaam</loc>
     <lastmod>2026-12-07</lastmod>
-    <changefreq>weekly</changefreq>
+    <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?hadith=mishkat</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/7-al-araaf</loc>
     <lastmod>2026-12-07</lastmod>
-    <changefreq>weekly</changefreq>
+    <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?hadith=hadeethenc</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/8-al-anfaal</loc>
     <lastmod>2026-12-07</lastmod>
-    <changefreq>weekly</changefreq>
+    <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?hadith=islamhouse-sunnah</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/9-at-tawba</loc>
     <lastmod>2026-12-07</lastmod>
-    <changefreq>weekly</changefreq>
+    <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?hadith=risala-hadith</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/10-yunus</loc>
     <lastmod>2026-12-07</lastmod>
-    <changefreq>weekly</changefreq>
+    <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?hadith=hadith-pdfs</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/11-hud</loc>
     <lastmod>2026-12-07</lastmod>
-    <changefreq>weekly</changefreq>
+    <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=1</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/12-yusuf</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=2</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/13-ar-rad</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=3</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/14-ibrahim</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=4</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/15-al-hijr</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=5</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/16-an-nahl</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=6</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/17-al-israa</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=7</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/18-al-kahf</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=8</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/19-maryam</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=9</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/20-taa-haa</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=10</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/21-al-anbiyaa</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=11</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/22-al-hajj</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=12</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/23-al-muminoon</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=13</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/24-an-noor</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=14</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/25-al-furqaan</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=15</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/26-ash-shuaraa</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=16</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/27-an-naml</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=17</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/28-al-qasas</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=18</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/29-al-ankaboot</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=19</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/30-ar-room</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=20</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/31-luqman</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=21</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/32-as-sajda</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=22</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/33-al-ahzaab</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=23</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/34-saba</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=24</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/35-faatir</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=25</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/36-yaseen</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=26</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/37-as-saaffaat</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=27</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/38-saad</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=28</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/39-az-zumar</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=29</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/40-ghafir</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=30</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/41-fussilat</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=31</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/42-ash-shura</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=32</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/43-az-zukhruf</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=33</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/44-ad-dukhaan</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=34</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/45-al-jaathiya</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=35</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/46-al-ahqaf</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=36</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/47-muhammad</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=37</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/48-al-fath</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=38</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/49-al-hujuraat</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=39</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/50-qaaf</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=40</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/51-adh-dhaariyat</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=41</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/52-at-tur</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=42</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/53-an-najm</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=43</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/54-al-qamar</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=44</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/55-ar-rahmaan</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=45</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/56-al-waaqia</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=46</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/57-al-hadid</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=47</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/58-al-mujaadila</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=48</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/59-al-hashr</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=49</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/60-al-mumtahana</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=50</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/61-as-saff</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=51</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/62-al-jumua</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=52</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/63-al-munaafiqoon</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=53</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/64-at-taghaabun</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=54</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/65-at-talaaq</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=55</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/66-at-tahrim</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=56</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/67-al-mulk</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=57</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/68-al-qalam</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=58</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/69-al-haaqqa</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=59</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/70-al-maaarij</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=60</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/71-nooh</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=61</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/72-al-jinn</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=62</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/73-al-muzzammil</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=63</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/74-al-muddaththir</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=64</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/75-al-qiyaama</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=65</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/76-al-insaan</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=66</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/77-al-mursalaat</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=67</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/78-an-naba</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=68</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/79-an-naaziaat</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=69</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/80-abasa</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=70</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/81-at-takwir</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=71</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/82-al-infitaar</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=72</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/83-al-mutaffifin</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=73</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/84-al-inshiqaaq</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=74</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/85-al-burooj</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=75</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/86-at-taariq</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=76</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/87-al-alaa</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=77</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/88-al-ghaashiya</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=78</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/89-al-fajr</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=79</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/90-al-balad</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=80</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/91-ash-shams</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=81</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/92-al-lail</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=82</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/93-ad-dhuhaa</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=83</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/94-ash-sharh</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=84</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/95-at-tin</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=85</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/96-al-alaq</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=86</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/97-al-qadr</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=87</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/98-al-bayyina</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=88</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/99-az-zalzala</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=89</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/100-al-aadiyaat</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=90</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/101-al-qaaria</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=91</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/102-at-takaathur</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=92</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/103-al-asr</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=93</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/104-al-humaza</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=94</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/105-al-fil</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=95</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/106-quraish</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=96</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/107-al-maaun</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=97</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/108-al-kawthar</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=98</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/109-al-kaafiroon</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=99</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/110-an-nasr</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=100</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/111-al-masad</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=101</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/112-al-ikhlaas</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=102</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/113-al-falaq</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=103</loc>
+    <loc>https://tafseel-al-quran.vercel.app/surah/114-an-naas</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=104</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=105</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=106</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=107</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=108</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=109</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=110</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=111</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=112</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=113</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://tafseel-al-quran.vercel.app/?surah=114</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
 </urlset>

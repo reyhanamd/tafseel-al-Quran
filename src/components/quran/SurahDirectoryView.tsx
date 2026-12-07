@@ -21,6 +21,7 @@ import {
   fetchIslamHouseCategoryItems,
   fetchIslamHouseItemDetails,
 } from "@/lib/api";
+import { getSurahHref } from "@/lib/routes";
 import { IslamHouseItem, Surah } from "@/lib/types";
 
 type DirectoryTab = "All" | "Meccan" | "Medinan" | "PDFs";
@@ -44,7 +45,10 @@ export const SurahDirectoryView = () => {
     setQuranEditions,
   } = useAppStore();
 
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(() => {
+    if (typeof window === "undefined") return "";
+    return new URLSearchParams(window.location.search).get("q") || "";
+  });
   const [activeTab, setActiveTab] = useState<DirectoryTab>("All");
   const [ihQuranBooks, setIhQuranBooks] = useState<IslamHouseItem[]>([]);
   const [loadingIhBooks, setLoadingIhBooks] = useState(false);
@@ -417,10 +421,15 @@ export const SurahDirectoryView = () => {
               className="divide-y divide-stone-200/70"
             >
               {filteredSurahs.map((surah) => (
-                <button
+                <a
                   key={surah.number}
-                  type="button"
-                  onClick={() => handleSelectSurah(surah)}
+                  href={getSurahHref(surah.number)}
+                  onClick={(e) => {
+                    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                      e.preventDefault();
+                      handleSelectSurah(surah);
+                    }
+                  }}
                   className="w-full py-4 px-2 -mx-2 rounded-lg flex items-center justify-between gap-4 text-left group hover:bg-stone-900/[0.025] transition-colors"
                 >
                   <div className="flex items-baseline gap-4 min-w-0">
@@ -452,7 +461,7 @@ export const SurahDirectoryView = () => {
                       className="text-stone-400 group-hover:text-brand-accent group-hover:translate-x-0.5 transition-all"
                     />
                   </div>
-                </button>
+                </a>
               ))}
             </motion.div>
 
