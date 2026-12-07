@@ -17,6 +17,8 @@ import {
   X,
   FileText,
   Download,
+  Headphones,
+  Film,
 } from 'lucide-react';
 import {
   fetchHadeethEncLanguages,
@@ -33,13 +35,33 @@ import {
   HadeethEncListItem,
   HadeethEncDetail,
   RisalaHadithItem,
+  IslamHouseAttachment,
   IslamHouseItem,
 } from '@/lib/types';
+import { InPagePdfViewer } from '@/components/library/InPagePdfViewer';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
+}
+
+function isPdfAtt(att: IslamHouseAttachment): boolean {
+  const ext = att.extension_type?.toLowerCase() || '';
+  const url = att.url?.toLowerCase() || '';
+  return ext.includes('pdf') || url.includes('.pdf');
+}
+
+function isAudioAtt(att: IslamHouseAttachment): boolean {
+  const ext = att.extension_type?.toLowerCase() || '';
+  const url = att.url?.toLowerCase() || '';
+  return ext === 'mp3' || ext === 'm4a' || ext === 'ogg' || url.endsWith('.mp3') || url.endsWith('.m4a');
+}
+
+function isVideoAtt(att: IslamHouseAttachment): boolean {
+  const ext = att.extension_type?.toLowerCase() || '';
+  const url = att.url?.toLowerCase() || '';
+  return ext.includes('mp4') || url.includes('.mp4');
 }
 
 export const HadithView = () => {
@@ -107,19 +129,29 @@ export const HadithView = () => {
   const [ihTotalPages, setIhTotalPages] = useState(1);
   const [ihTotalItems, setIhTotalItems] = useState(0);
   const [loadingIh, setLoadingIh] = useState(false);
+  const [loadingMoreIh, setLoadingMoreIh] = useState(false);
+  const [ihJumpInput, setIhJumpInput] = useState('');
+  const [ihExpandedId, setIhExpandedId] = useState<number | null>(null);
+  const [ihInlineDetails, setIhInlineDetails] = useState<Record<number, IslamHouseItem>>({});
+  const [loadingIhInlineId, setLoadingIhInlineId] = useState<number | null>(null);
+  const [ihInlinePdfUrl, setIhInlinePdfUrl] = useState<string | null>(null);
   const [ihDetailModal, setIhDetailModal] = useState<IslamHouseItem | null>(null);
+  const [ihModalPdfUrl, setIhModalPdfUrl] = useState<string | null>(null);
 
   // Complete Hadith PDFs (IslamHouse Category 132381 Books)
-  const [pdfLang, setPdfLang] = useState<'en' | 'ur' | 'ar' | 'id' | 'tr' | 'fr' | 'es' | 'bn' | 'hi'>('en');
+  const [pdfLang, setPdfLang] = useState<'en' | 'ur' | 'ar' | 'id' | 'tr' | 'fr' | 'es' | 'bn' | 'hi' | 'de' | 'ru'>('en');
   const [pdfBooks, setPdfBooks] = useState<IslamHouseItem[]>([]);
   const [pdfPage, setPdfPage] = useState(1);
   const [pdfTotalPages, setPdfTotalPages] = useState(1);
   const [pdfTotalItems, setPdfTotalItems] = useState(0);
   const [loadingPdfs, setLoadingPdfs] = useState(false);
+  const [loadingMorePdfs, setLoadingMorePdfs] = useState(false);
+  const [pdfJumpInput, setPdfJumpInput] = useState('');
   const [pdfSearch, setPdfSearch] = useState('');
   const [expandedPdfItems, setExpandedPdfItems] = useState<Record<string, IslamHouseItem>>({});
   const [openPdfKey, setOpenPdfKey] = useState<string | null>(null);
   const [loadingPdfKey, setLoadingPdfKey] = useState<string | null>(null);
+  const [activePdfPreviewUrl, setActivePdfPreviewUrl] = useState<string | null>(null);
 
   useEffect(() => {
     fetchBooksMetadata();
@@ -219,6 +251,8 @@ export const HadithView = () => {
   useEffect(() => {
     if (sourceTab !== 'islamhouse') return;
     setLoadingIh(true);
+    setIhExpandedId(null);
+    setIhInlinePdfUrl(null);
     fetchIslamHouseCategoryItems(132381, encLang === 'ar' ? 'ar' : 'en', ihPage, 20)
       .then((res) => {
         setIhSunnah(res.data);
@@ -228,10 +262,29 @@ export const HadithView = () => {
       .finally(() => setLoadingIh(false));
   }, [sourceTab, ihPage, encLang]);
 
+  const handleAppendIhPage = async () => {
+    if (ihPage >= ihTotalPages || loadingMoreIh) return;
+    const nextPage = ihPage + 1;
+    setLoadingMoreIh(true);
+    try {
+      const res = await fetchIslamHouseCategoryItems(132381, encLang === 'ar' ? 'ar' : 'en', nextPage, 20);
+      setIhSunnah((prev) => {
+        const merged = [...prev, ...res.data];
+        return Array.from(new Map(merged.map((i) => [i.id, i])).values());
+      });
+      setIhPage(nextPage);
+      setIhTotalPages(res.totalPages);
+      setIhTotalItems(res.totalItems);
+    } finally {
+      setLoadingMoreIh(false);
+    }
+  };
+
   // Load ALL Complete Hadith PDF Books from IslamHouse Category 132381 (type='books')
   useEffect(() => {
     if (sourceTab !== 'pdfs') return;
     setLoadingPdfs(true);
+    setActivePdfPreviewUrl(null);
     fetchIslamHouseCategoryItems(132381, pdfLang, pdfPage, 50, 'books')
       .then((res) => {
         setPdfBooks(res.data);
@@ -240,6 +293,24 @@ export const HadithView = () => {
       })
       .finally(() => setLoadingPdfs(false));
   }, [sourceTab, pdfLang, pdfPage]);
+
+  const handleAppendPdfPage = async () => {
+    if (pdfPage >= pdfTotalPages || loadingMorePdfs) return;
+    const nextPage = pdfPage + 1;
+    setLoadingMorePdfs(true);
+    try {
+      const res = await fetchIslamHouseCategoryItems(132381, pdfLang, nextPage, 50, 'books');
+      setPdfBooks((prev) => {
+        const merged = [...prev, ...res.data];
+        return Array.from(new Map(merged.map((b) => [b.id, b])).values());
+      });
+      setPdfPage(nextPage);
+      setPdfTotalPages(res.totalPages);
+      setPdfTotalItems(res.totalItems);
+    } finally {
+      setLoadingMorePdfs(false);
+    }
+  };
 
   // Debounced search / chapter / grade / page-size filter for Classical Hadith Books
   useEffect(() => {
@@ -286,12 +357,46 @@ export const HadithView = () => {
 
   const handleOpenIhItem = async (item: IslamHouseItem) => {
     setIhDetailModal(item);
+    const existingPdf = item.attachments?.find(isPdfAtt);
+    setIhModalPdfUrl(existingPdf ? existingPdf.url : null);
     const full = await fetchIslamHouseItemDetails(item.id, encLang === 'ar' ? 'ar' : 'en');
-    if (full) setIhDetailModal(full);
+    if (full) {
+      setIhDetailModal(full);
+      const firstPdf = full.attachments?.find(isPdfAtt);
+      if (firstPdf) setIhModalPdfUrl(firstPdf.url);
+    }
+  };
+
+  const handleToggleIhInline = async (item: IslamHouseItem) => {
+    if (ihExpandedId === item.id) {
+      setIhExpandedId(null);
+      setIhInlinePdfUrl(null);
+      return;
+    }
+    setIhExpandedId(item.id);
+    setIhInlinePdfUrl(null);
+    const cached = ihInlineDetails[item.id] || (item.attachments && item.attachments.length > 0 ? item : null);
+    if (cached) {
+      const firstPdf = cached.attachments?.find(isPdfAtt);
+      if (firstPdf) setIhInlinePdfUrl(firstPdf.url);
+      if (cached.full_description) return;
+    }
+    setLoadingIhInlineId(item.id);
+    try {
+      const full = await fetchIslamHouseItemDetails(item.id, item.source_language || (encLang === 'ar' ? 'ar' : 'en'));
+      if (full) {
+        setIhInlineDetails((prev) => ({ ...prev, [item.id]: full }));
+        const firstPdf = full.attachments?.find(isPdfAtt);
+        if (firstPdf) setIhInlinePdfUrl(firstPdf.url);
+      }
+    } finally {
+      setLoadingIhInlineId(null);
+    }
   };
 
   const handleCloseIhModal = () => {
     setIhDetailModal(null);
+    setIhModalPdfUrl(null);
     dismissBackOverlay('hadith-ih-modal');
   };
 
@@ -337,19 +442,26 @@ export const HadithView = () => {
     const key = `${lang}-${id}`;
     if (openPdfKey === key) {
       setOpenPdfKey(null);
+      setActivePdfPreviewUrl(null);
       return;
     }
     setOpenPdfKey(key);
+    setActivePdfPreviewUrl(null);
     if (!expandedPdfItems[key]) {
       setLoadingPdfKey(key);
       try {
         const full = await fetchIslamHouseItemDetails(id, lang);
         if (full) {
           setExpandedPdfItems((prev) => ({ ...prev, [key]: full }));
+          const firstPdf = full.attachments?.find(isPdfAtt);
+          if (firstPdf) setActivePdfPreviewUrl(firstPdf.url);
         }
       } finally {
         setLoadingPdfKey(null);
       }
+    } else {
+      const firstPdf = expandedPdfItems[key]?.attachments?.find(isPdfAtt);
+      if (firstPdf) setActivePdfPreviewUrl(firstPdf.url);
     }
   };
 
@@ -586,6 +698,8 @@ export const HadithView = () => {
                     { code: 'es', label: 'Spanish' },
                     { code: 'bn', label: 'Bengali' },
                     { code: 'hi', label: 'Hindi' },
+                    { code: 'de', label: 'German' },
+                    { code: 'ru', label: 'Russian' },
                   ] as const
                 ).map((lang) => {
                   const isActive = pdfLang === lang.code;
@@ -597,6 +711,7 @@ export const HadithView = () => {
                         setPdfLang(lang.code);
                         setPdfPage(1);
                         setOpenPdfKey(null);
+                        setActivePdfPreviewUrl(null);
                       }}
                       className={cn(
                         'pb-2 text-xs font-medium border-b-2 transition-colors whitespace-nowrap',
@@ -1024,49 +1139,203 @@ export const HadithView = () => {
             ) : (
               <>
                 <div className="divide-y divide-stone-200/70">
-                  {ihSunnah.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleOpenIhItem(item)}
-                      className="w-full text-left py-7 group block"
-                    >
-                      <p className="text-xs font-mono text-brand-accent uppercase tracking-wider mb-1.5">
-                        {item.type} · {item.num_attachments} file{item.num_attachments !== 1 ? 's' : ''}
-                      </p>
-                      <h3 className="font-playfair text-xl font-bold text-stone-900 group-hover:text-brand-accent transition-colors mb-2">
-                        {item.title}
-                      </h3>
-                      {item.description && (
-                        <p className="text-sm text-stone-600 line-clamp-3 max-w-3xl">
-                          {item.description}
-                        </p>
-                      )}
-                    </button>
-                  ))}
+                  {ihSunnah.map((item) => {
+                    const isExpanded = ihExpandedId === item.id;
+                    const detail = ihInlineDetails[item.id] || item;
+                    const isLoadingInline = loadingIhInlineId === item.id;
+                    const inlineAudios = (detail.attachments || []).filter(isAudioAtt);
+                    const inlineVideos = (detail.attachments || []).filter(isVideoAtt);
+                    const inlinePdfs = (detail.attachments || []).filter(isPdfAtt);
+
+                    return (
+                      <article key={item.id} className="py-7 space-y-3 group">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenIhItem(item)}
+                          className="w-full text-left block"
+                        >
+                          <p className="text-xs font-mono text-brand-accent uppercase tracking-wider mb-1.5">
+                            {item.type} · {item.num_attachments} file{item.num_attachments !== 1 ? 's' : ''}
+                          </p>
+                          <h3 className="font-playfair text-xl font-bold text-stone-900 group-hover:text-brand-accent transition-colors mb-2">
+                            {item.title}
+                          </h3>
+                          {item.description && (
+                            <p className="text-sm text-stone-600 line-clamp-3 max-w-3xl">
+                              {item.description}
+                            </p>
+                          )}
+                        </button>
+
+                        <div className="flex flex-wrap items-center gap-5 text-xs">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleIhInline(item)}
+                            className="inline-flex items-center gap-1.5 font-semibold text-brand-accent hover:text-stone-900 transition-colors"
+                          >
+                            <FileText size={13} />
+                            <span>{isExpanded ? 'Hide Inline Preview' : 'Preview PDF / MP3 / MP4 on Page'}</span>
+                            {isExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenIhItem(item)}
+                            className="font-medium text-stone-500 hover:text-brand-accent transition-colors"
+                          >
+                            Open Details Modal →
+                          </button>
+                        </div>
+
+                        {isExpanded && (
+                          <div className="pl-3 sm:pl-4 border-l-2 border-brand-accent/40 space-y-4 pt-1">
+                            {isLoadingInline ? (
+                              <div className="flex items-center gap-2 text-xs text-stone-500 py-2">
+                                <Loader2 size={14} className="animate-spin text-brand-accent" />
+                                <span>Loading attachments &amp; previews...</span>
+                              </div>
+                            ) : (
+                              <>
+                                {detail.full_description && (
+                                  <p className="text-sm text-stone-700 leading-relaxed whitespace-pre-line">
+                                    {detail.full_description}
+                                  </p>
+                                )}
+
+                                {inlineVideos.map((att, idx) => (
+                                  <div key={`ihv-${idx}`} className="space-y-1.5 max-w-3xl">
+                                    <p className="text-xs font-medium text-stone-800 flex items-center gap-1.5">
+                                      <Film size={13} className="text-brand-accent" />
+                                      <span>{att.description || item.title} · {att.size}</span>
+                                    </p>
+                                    <div className="bg-black rounded-xl overflow-hidden aspect-video">
+                                      <video src={att.url} controls playsInline preload="metadata" className="w-full h-full" />
+                                    </div>
+                                  </div>
+                                ))}
+
+                                {inlineAudios.map((att, idx) => (
+                                  <div key={`iha-${idx}`} className="py-2 space-y-1.5 max-w-3xl">
+                                    <div className="flex items-center justify-between gap-2 text-xs">
+                                      <span className="font-medium text-stone-800 flex items-center gap-1.5 truncate">
+                                        <Headphones size={13} className="text-brand-accent shrink-0" />
+                                        <span className="truncate">{att.description || item.title}</span>
+                                      </span>
+                                      <span className="font-mono text-stone-400 shrink-0">{att.size}</span>
+                                    </div>
+                                    <audio controls preload="none" src={att.url} className="w-full h-9" />
+                                  </div>
+                                ))}
+
+                                {inlinePdfs.length > 0 && (
+                                  <div className="divide-y divide-stone-200/50 max-w-3xl">
+                                    {inlinePdfs.map((att, idx) => {
+                                      const isViewing = ihInlinePdfUrl === att.url;
+                                      return (
+                                        <div key={`ihp-${idx}`} className="py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                                          <span className="font-medium text-stone-800 truncate min-w-0">
+                                            {att.description || item.title}
+                                          </span>
+                                          <div className="flex items-center gap-4 shrink-0">
+                                            <button
+                                              type="button"
+                                              onClick={() => setIhInlinePdfUrl(isViewing ? null : att.url)}
+                                              className="inline-flex items-center gap-1 font-semibold text-brand-accent hover:text-stone-900"
+                                            >
+                                              <FileText size={13} />
+                                              <span>{isViewing ? 'Hide Pages' : 'Read All Pages'}</span>
+                                            </button>
+                                            <a
+                                              href={att.url}
+                                              target="_blank"
+                                              rel="noreferrer"
+                                              className="inline-flex items-center gap-1 font-mono text-stone-500 hover:text-brand-accent"
+                                            >
+                                              <span>{att.extension_type} · {att.size}</span>
+                                              <Download size={13} />
+                                            </a>
+                                          </div>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+
+                                {ihInlinePdfUrl && (
+                                  <InPagePdfViewer url={ihInlinePdfUrl} title={item.title} />
+                                )}
+                              </>
+                            )}
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
                 </div>
 
                 {ihTotalPages > 1 && (
-                  <div className="flex items-center justify-center gap-6 pt-8">
-                    <button
-                      type="button"
-                      disabled={ihPage <= 1}
-                      onClick={() => setIhPage((p) => Math.max(1, p - 1))}
-                      className="text-xs font-medium text-stone-700 hover:text-brand-accent disabled:opacity-35"
-                    >
-                      ← Previous
-                    </button>
-                    <span className="text-xs font-mono text-stone-500 tabular-nums">
-                      {ihPage} / {ihTotalPages}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={ihPage >= ihTotalPages}
-                      onClick={() => setIhPage((p) => p + 1)}
-                      className="text-xs font-medium text-stone-700 hover:text-brand-accent disabled:opacity-35"
-                    >
-                      Next →
-                    </button>
+                  <div className="flex flex-col items-center gap-4 pt-8">
+                    {ihPage < ihTotalPages && (
+                      <button
+                        type="button"
+                        disabled={loadingMoreIh}
+                        onClick={handleAppendIhPage}
+                        className="text-xs font-semibold uppercase tracking-wider text-brand-accent hover:text-stone-900 disabled:opacity-40 transition-colors"
+                      >
+                        {loadingMoreIh
+                          ? 'Loading Next Page...'
+                          : `Load & Append Next Page (${ihPage + 1} of ${ihTotalPages})`}
+                      </button>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+                      <button
+                        type="button"
+                        disabled={ihPage <= 1}
+                        onClick={() => setIhPage((p) => Math.max(1, p - 1))}
+                        className="text-xs font-medium text-stone-700 hover:text-brand-accent disabled:opacity-35"
+                      >
+                        ← Previous
+                      </button>
+                      <span className="text-xs font-mono text-stone-500 tabular-nums">
+                        Page {ihPage} / {ihTotalPages}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={ihPage >= ihTotalPages}
+                        onClick={() => setIhPage((p) => p + 1)}
+                        className="text-xs font-medium text-stone-700 hover:text-brand-accent disabled:opacity-35"
+                      >
+                        Next →
+                      </button>
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const num = parseInt(ihJumpInput, 10);
+                          if (!Number.isNaN(num)) {
+                            setIhPage(Math.max(1, Math.min(ihTotalPages, num)));
+                            setIhJumpInput('');
+                          }
+                        }}
+                        className="flex items-center gap-1.5"
+                      >
+                        <input
+                          type="number"
+                          min={1}
+                          max={ihTotalPages}
+                          value={ihJumpInput}
+                          onChange={(e) => setIhJumpInput(e.target.value)}
+                          placeholder={`1–${ihTotalPages}`}
+                          aria-label="Jump to Sunnah archive page"
+                          className="w-16 px-2 py-1 text-xs font-mono border-b border-stone-300 bg-transparent outline-none focus:border-brand-accent text-center tabular-nums"
+                        />
+                        <button
+                          type="submit"
+                          className="text-xs font-medium text-brand-accent hover:text-stone-900"
+                        >
+                          Go
+                        </button>
+                      </form>
+                    </div>
                   </div>
                 )}
               </>
@@ -1216,34 +1485,60 @@ export const HadithView = () => {
                       const detail = expandedPdfItems[key];
                       const isLoadingThis = loadingPdfKey === key;
                       return (
-                        <div key={key} className="pl-3 border-l-2 border-brand-accent/40 py-2 space-y-2">
+                        <div key={key} className="pl-3 border-l-2 border-brand-accent/40 py-2 space-y-3">
                           {isLoadingThis ? (
                             <div className="flex items-center gap-2 text-xs text-stone-500">
                               <Loader2 size={14} className="animate-spin text-brand-accent" />
                               <span>Loading PDF volumes...</span>
                             </div>
                           ) : detail?.attachments && detail.attachments.length > 0 ? (
-                            <div className="divide-y divide-stone-200/50">
-                              {detail.attachments.map((att, idx) => (
-                                <a
-                                  key={idx}
-                                  href={att.url}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="py-2 flex items-center justify-between gap-4 text-xs hover:text-brand-accent transition-colors"
-                                >
-                                  <span className="font-medium text-stone-800 truncate">
-                                    {att.description || detail.title}
-                                  </span>
-                                  <span className="inline-flex items-center gap-1.5 font-mono text-brand-accent shrink-0">
-                                    <span>
-                                      {att.extension_type} · {att.size}
-                                    </span>
-                                    <Download size={13} />
-                                  </span>
-                                </a>
-                              ))}
-                            </div>
+                            <>
+                              <div className="divide-y divide-stone-200/50">
+                                {detail.attachments.map((att, idx) => {
+                                  const isPdf = isPdfAtt(att);
+                                  const isPreviewing = activePdfPreviewUrl === att.url;
+                                  return (
+                                    <div
+                                      key={idx}
+                                      className="py-2.5 flex flex-wrap items-center justify-between gap-4 text-xs"
+                                    >
+                                      <span className="font-medium text-stone-800 truncate min-w-0">
+                                        {att.description || detail.title}
+                                      </span>
+                                      <div className="flex items-center gap-4 shrink-0">
+                                        {isPdf && (
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              setActivePdfPreviewUrl(isPreviewing ? null : att.url)
+                                            }
+                                            className="inline-flex items-center gap-1 font-semibold text-brand-accent hover:text-stone-900"
+                                          >
+                                            <FileText size={13} />
+                                            <span>{isPreviewing ? 'Hide Pages' : 'Read All Pages'}</span>
+                                          </button>
+                                        )}
+                                        <a
+                                          href={att.url}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                          className="inline-flex items-center gap-1.5 font-mono text-stone-500 hover:text-brand-accent"
+                                        >
+                                          <span>
+                                            {att.extension_type} · {att.size}
+                                          </span>
+                                          <Download size={13} />
+                                        </a>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                              {activePdfPreviewUrl &&
+                                detail.attachments.some((a) => a.url === activePdfPreviewUrl) && (
+                                  <InPagePdfViewer url={activePdfPreviewUrl} title={col.label} />
+                                )}
+                            </>
                           ) : (
                             <p className="text-xs text-stone-500">No PDF files returned for this edition.</p>
                           )}
@@ -1259,7 +1554,7 @@ export const HadithView = () => {
             <div>
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-stone-200/70">
                 <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-stone-500">
-                  Full Hadith PDF Books ({pdfLang.toUpperCase()}) · {pdfTotalItems} Available
+                  Full Hadith PDF Books ({pdfLang.toUpperCase()}) · {pdfTotalItems} Available · Page {pdfPage} / {pdfTotalPages}
                 </p>
               </div>
 
@@ -1279,6 +1574,8 @@ export const HadithView = () => {
                       const isOpen = openPdfKey === key;
                       const detail = expandedPdfItems[key];
                       const isLoadingThis = loadingPdfKey === key;
+                      const audios = (detail?.attachments || []).filter(isAudioAtt);
+                      const videos = (detail?.attachments || []).filter(isVideoAtt);
 
                       return (
                         <article key={book.id} className="py-6">
@@ -1303,40 +1600,92 @@ export const HadithView = () => {
                             </div>
                             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-accent shrink-0 pt-1">
                               <FileText size={15} />
-                              <span className="hidden sm:inline">{isOpen ? 'Hide PDF' : 'Get PDF'}</span>
+                              <span className="hidden sm:inline">{isOpen ? 'Hide Preview' : 'Preview & PDF'}</span>
                               {isOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
                             </span>
                           </button>
 
                           {isOpen && (
-                            <div className="mt-4 pt-3 border-t border-stone-200/60 pl-3 border-l-2 border-brand-accent/40">
+                            <div className="mt-4 pt-3 border-t border-stone-200/60 pl-3 border-l-2 border-brand-accent/40 space-y-4">
                               {isLoadingThis ? (
                                 <div className="flex items-center gap-2 text-xs text-stone-500 py-2">
                                   <Loader2 size={14} className="animate-spin text-brand-accent" />
-                                  <span>Fetching PDF download links...</span>
+                                  <span>Loading PDF &amp; media previews...</span>
                                 </div>
                               ) : detail?.attachments && detail.attachments.length > 0 ? (
-                                <div className="divide-y divide-stone-200/50">
-                                  {detail.attachments.map((att, idx) => (
-                                    <a
-                                      key={idx}
-                                      href={att.url}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                      className="py-2.5 flex items-center justify-between gap-4 text-xs sm:text-sm hover:text-brand-accent transition-colors"
-                                    >
-                                      <span className="font-medium text-stone-800 truncate">
-                                        {att.description || book.title}
-                                      </span>
-                                      <span className="inline-flex items-center gap-1.5 font-mono text-xs text-brand-accent shrink-0">
-                                        <span>
-                                          {att.extension_type} · {att.size}
-                                        </span>
-                                        <Download size={14} />
-                                      </span>
-                                    </a>
+                                <>
+                                  {videos.map((att, idx) => (
+                                    <div key={`bv-${idx}`} className="space-y-1.5 max-w-3xl">
+                                      <p className="text-xs font-medium text-stone-800 flex items-center gap-1.5">
+                                        <Film size={13} className="text-brand-accent" />
+                                        <span>{att.description || book.title} · {att.size}</span>
+                                      </p>
+                                      <div className="bg-black rounded-xl overflow-hidden aspect-video">
+                                        <video src={att.url} controls playsInline preload="metadata" className="w-full h-full" />
+                                      </div>
+                                    </div>
                                   ))}
-                                </div>
+
+                                  {audios.map((att, idx) => (
+                                    <div key={`ba-${idx}`} className="py-1.5 space-y-1.5 max-w-3xl">
+                                      <div className="flex items-center justify-between gap-2 text-xs">
+                                        <span className="font-medium text-stone-800 flex items-center gap-1.5 truncate">
+                                          <Headphones size={13} className="text-brand-accent shrink-0" />
+                                          <span className="truncate">{att.description || book.title}</span>
+                                        </span>
+                                        <span className="font-mono text-stone-400 shrink-0">{att.size}</span>
+                                      </div>
+                                      <audio controls preload="none" src={att.url} className="w-full h-9" />
+                                    </div>
+                                  ))}
+
+                                  <div className="divide-y divide-stone-200/50">
+                                    {detail.attachments.map((att, idx) => {
+                                      const isPdf = isPdfAtt(att);
+                                      const isPreviewing = activePdfPreviewUrl === att.url;
+                                      return (
+                                        <div
+                                          key={idx}
+                                          className="py-2.5 flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm"
+                                        >
+                                          <span className="font-medium text-stone-800 truncate min-w-0">
+                                            {att.description || book.title}
+                                          </span>
+                                          <div className="flex items-center gap-4 shrink-0">
+                                            {isPdf && (
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  setActivePdfPreviewUrl(isPreviewing ? null : att.url)
+                                                }
+                                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-accent hover:text-stone-900"
+                                              >
+                                                <FileText size={13} />
+                                                <span>{isPreviewing ? 'Hide Pages' : 'Read All Pages'}</span>
+                                              </button>
+                                            )}
+                                            <a
+                                              href={att.url}
+                                              target="_blank"
+                                              rel="noreferrer"
+                                              className="inline-flex items-center gap-1.5 font-mono text-xs text-stone-500 hover:text-brand-accent"
+                                            >
+                                              <span>
+                                                {att.extension_type} · {att.size}
+                                              </span>
+                                              <Download size={14} />
+                                            </a>
+                                          </div>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+
+                                  {activePdfPreviewUrl &&
+                                    detail.attachments.some((a) => a.url === activePdfPreviewUrl) && (
+                                      <InPagePdfViewer url={activePdfPreviewUrl} title={book.title} />
+                                    )}
+                                </>
                               ) : (
                                 <p className="text-xs text-stone-500 py-2">
                                   No downloadable PDF attachments found for this entry.
@@ -1350,26 +1699,69 @@ export const HadithView = () => {
                   </div>
 
                   {pdfTotalPages > 1 && (
-                    <div className="flex items-center justify-center gap-6 pt-8">
-                      <button
-                        type="button"
-                        disabled={pdfPage <= 1}
-                        onClick={() => setPdfPage((p) => Math.max(1, p - 1))}
-                        className="text-xs font-medium text-stone-700 hover:text-brand-accent disabled:opacity-35"
-                      >
-                        ← Previous
-                      </button>
-                      <span className="text-xs font-mono text-stone-500 tabular-nums">
-                        {pdfPage} / {pdfTotalPages}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={pdfPage >= pdfTotalPages}
-                        onClick={() => setPdfPage((p) => p + 1)}
-                        className="text-xs font-medium text-stone-700 hover:text-brand-accent disabled:opacity-35"
-                      >
-                        Next →
-                      </button>
+                    <div className="flex flex-col items-center gap-4 pt-8">
+                      {pdfPage < pdfTotalPages && (
+                        <button
+                          type="button"
+                          disabled={loadingMorePdfs}
+                          onClick={handleAppendPdfPage}
+                          className="text-xs font-semibold uppercase tracking-wider text-brand-accent hover:text-stone-900 disabled:opacity-40 transition-colors"
+                        >
+                          {loadingMorePdfs
+                            ? 'Loading Next Page...'
+                            : `Load & Append Next Page (${pdfPage + 1} of ${pdfTotalPages})`}
+                        </button>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+                        <button
+                          type="button"
+                          disabled={pdfPage <= 1}
+                          onClick={() => setPdfPage((p) => Math.max(1, p - 1))}
+                          className="text-xs font-medium text-stone-700 hover:text-brand-accent disabled:opacity-35"
+                        >
+                          ← Previous
+                        </button>
+                        <span className="text-xs font-mono text-stone-500 tabular-nums">
+                          Page {pdfPage} / {pdfTotalPages}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={pdfPage >= pdfTotalPages}
+                          onClick={() => setPdfPage((p) => p + 1)}
+                          className="text-xs font-medium text-stone-700 hover:text-brand-accent disabled:opacity-35"
+                        >
+                          Next →
+                        </button>
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            const num = parseInt(pdfJumpInput, 10);
+                            if (!Number.isNaN(num)) {
+                              setPdfPage(Math.max(1, Math.min(pdfTotalPages, num)));
+                              setPdfJumpInput('');
+                            }
+                          }}
+                          className="flex items-center gap-1.5"
+                        >
+                          <input
+                            type="number"
+                            min={1}
+                            max={pdfTotalPages}
+                            value={pdfJumpInput}
+                            onChange={(e) => setPdfJumpInput(e.target.value)}
+                            placeholder={`1–${pdfTotalPages}`}
+                            aria-label="Jump to Hadith PDF page"
+                            className="w-16 px-2 py-1 text-xs font-mono border-b border-stone-300 bg-transparent outline-none focus:border-brand-accent text-center tabular-nums"
+                          />
+                          <button
+                            type="submit"
+                            className="text-xs font-medium text-brand-accent hover:text-stone-900"
+                          >
+                            Go
+                          </button>
+                        </form>
+                      </div>
                     </div>
                   )}
                 </>
@@ -1434,34 +1826,60 @@ export const HadithView = () => {
                   const detail = expandedPdfItems[key];
                   const isLoadingThis = loadingPdfKey === key;
                   return (
-                    <div key={key} className="pl-3 border-l-2 border-brand-accent/40 py-2">
+                    <div key={key} className="pl-3 border-l-2 border-brand-accent/40 py-2 space-y-3">
                       {isLoadingThis ? (
                         <div className="flex items-center gap-2 text-xs text-stone-500">
                           <Loader2 size={14} className="animate-spin text-brand-accent" />
                           <span>Loading PDF files...</span>
                         </div>
                       ) : detail?.attachments && detail.attachments.length > 0 ? (
-                        <div className="divide-y divide-stone-200/50">
-                          {detail.attachments.map((att, idx) => (
-                            <a
-                              key={idx}
-                              href={att.url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="py-2 flex items-center justify-between gap-4 text-xs hover:text-brand-accent transition-colors"
-                            >
-                              <span className="font-medium text-stone-800 truncate">
-                                {att.description || detail.title}
-                              </span>
-                              <span className="inline-flex items-center gap-1.5 font-mono text-brand-accent shrink-0">
-                                <span>
-                                  {att.extension_type} · {att.size}
-                                </span>
-                                <Download size={13} />
-                              </span>
-                            </a>
-                          ))}
-                        </div>
+                        <>
+                          <div className="divide-y divide-stone-200/50">
+                            {detail.attachments.map((att, idx) => {
+                              const isPdf = isPdfAtt(att);
+                              const isPreviewing = activePdfPreviewUrl === att.url;
+                              return (
+                                <div
+                                  key={idx}
+                                  className="py-2 flex flex-wrap items-center justify-between gap-4 text-xs"
+                                >
+                                  <span className="font-medium text-stone-800 truncate min-w-0">
+                                    {att.description || detail.title}
+                                  </span>
+                                  <div className="flex items-center gap-4 shrink-0">
+                                    {isPdf && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setActivePdfPreviewUrl(isPreviewing ? null : att.url)
+                                        }
+                                        className="inline-flex items-center gap-1 font-semibold text-brand-accent hover:text-stone-900"
+                                      >
+                                        <FileText size={13} />
+                                        <span>{isPreviewing ? 'Hide Pages' : 'Read All Pages'}</span>
+                                      </button>
+                                    )}
+                                    <a
+                                      href={att.url}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex items-center gap-1.5 font-mono text-stone-500 hover:text-brand-accent"
+                                    >
+                                      <span>
+                                        {att.extension_type} · {att.size}
+                                      </span>
+                                      <Download size={13} />
+                                    </a>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                          {activePdfPreviewUrl &&
+                            detail.attachments.some((a) => a.url === activePdfPreviewUrl) && (
+                              <InPagePdfViewer url={activePdfPreviewUrl} title={matchingBookPdfEntry.label} />
+                            )}
+                        </>
                       ) : (
                         <p className="text-xs text-stone-500">No PDF files found.</p>
                       )}
@@ -1474,14 +1892,16 @@ export const HadithView = () => {
         )}
       </div>
 
-      {/* IslamHouse Sunnah Detail Modal */}
+      {/* IslamHouse Sunnah Detail Modal with Inline Video, Audio & PDF Previews */}
       {ihDetailModal && (
         <div
-          className="fixed inset-0 z-[90] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[90] bg-black/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
           onClick={handleCloseIhModal}
         >
           <div
-            className="bg-brand-background rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 md:p-8 shadow-2xl border border-stone-200 space-y-5"
+            className={`bg-brand-background rounded-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 md:p-8 shadow-2xl border border-stone-200 space-y-5 ${
+              ihModalPdfUrl ? 'max-w-4xl' : 'max-w-2xl'
+            }`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4 border-b border-stone-200/80 pb-4">
@@ -1539,27 +1959,81 @@ export const HadithView = () => {
                 {ihDetailModal.full_description || ihDetailModal.description}
               </p>
             )}
+
+            {/* Inline MP4 Video Previews */}
+            {ihDetailModal.attachments?.filter(isVideoAtt).map((att, i) => (
+              <div key={`mv-${i}`} className="space-y-1.5">
+                <p className="text-xs font-medium text-stone-800 flex items-center gap-1.5">
+                  <Film size={13} className="text-brand-accent" />
+                  <span>{att.description || ihDetailModal.title} · {att.size}</span>
+                </p>
+                <div className="bg-black rounded-xl overflow-hidden aspect-video">
+                  <video src={att.url} controls playsInline preload="metadata" className="w-full h-full" />
+                </div>
+              </div>
+            ))}
+
+            {/* Inline MP3 Audio Previews */}
+            {ihDetailModal.attachments?.filter(isAudioAtt).map((att, i) => (
+              <div key={`ma-${i}`} className="py-2 space-y-1.5 border-y border-stone-200/60">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-medium text-stone-800 flex items-center gap-1.5 truncate">
+                    <Headphones size={13} className="text-brand-accent shrink-0" />
+                    <span className="truncate">{att.description || ihDetailModal.title}</span>
+                  </span>
+                  <span className="font-mono text-stone-400 shrink-0">{att.size}</span>
+                </div>
+                <audio controls preload="none" src={att.url} className="w-full h-9" />
+              </div>
+            ))}
+
+            {/* Inline Multi-Page PDF Preview */}
+            {ihModalPdfUrl && (
+              <InPagePdfViewer url={ihModalPdfUrl} title={ihDetailModal.title} />
+            )}
+
             {ihDetailModal.attachments && ihDetailModal.attachments.length > 0 && (
               <div className="pt-4 border-t border-stone-200/80 divide-y divide-stone-200/60">
-                {ihDetailModal.attachments.map((att, i) => (
-                  <a
-                    key={i}
-                    href={att.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between py-3 hover:text-brand-accent transition-colors"
-                  >
-                    <div className="min-w-0 pr-3">
-                      <p className="text-sm font-medium text-stone-900 truncate">
-                        {att.description || ihDetailModal.title}
-                      </p>
-                      <p className="text-xs font-mono text-stone-500">
-                        {att.extension_type} · {att.size}
-                      </p>
+                {ihDetailModal.attachments.map((att, i) => {
+                  const isPdf = isPdfAtt(att);
+                  const isPreviewing = ihModalPdfUrl === att.url;
+                  return (
+                    <div
+                      key={i}
+                      className="flex flex-wrap items-center justify-between gap-3 py-3"
+                    >
+                      <div className="min-w-0 pr-3">
+                        <p className="text-sm font-medium text-stone-900 truncate">
+                          {att.description || ihDetailModal.title}
+                        </p>
+                        <p className="text-xs font-mono text-stone-500">
+                          {att.extension_type} · {att.size}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-4 shrink-0">
+                        {isPdf && (
+                          <button
+                            type="button"
+                            onClick={() => setIhModalPdfUrl(isPreviewing ? null : att.url)}
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-accent hover:text-stone-900"
+                          >
+                            <FileText size={14} />
+                            <span>{isPreviewing ? 'Hide Pages' : 'Read All Pages'}</span>
+                          </button>
+                        )}
+                        <a
+                          href={att.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={`Open ${att.description || ihDetailModal.title}`}
+                          className="text-brand-accent hover:text-stone-900 transition-colors"
+                        >
+                          <ExternalLink size={16} />
+                        </a>
+                      </div>
                     </div>
-                    <ExternalLink size={16} className="text-brand-accent shrink-0" />
-                  </a>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

@@ -146,6 +146,14 @@ export const BookmarksView = () => {
       return;
     }
 
+    if (navPayload.tab === 'quran-pdfs') {
+      setActiveSurah(null);
+      useHadithStore.getState().setActiveCollectionId(null);
+      setDesktopTab('quran-pdfs');
+      setMobileTab('quran-pdfs');
+      return;
+    }
+
     if (navPayload.tab === 'hadith') {
       setActiveSurah(null);
       setDesktopTab('hadith');

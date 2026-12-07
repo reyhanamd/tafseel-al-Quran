@@ -16,6 +16,9 @@ import {
   Check,
   Download,
   Bookmark,
+  Headphones,
+  Film,
+  ChevronUp,
 } from 'lucide-react';
 import {
   fetchIslamHouseItems,
@@ -34,6 +37,18 @@ function isPdfAttachment(att: IslamHouseAttachment): boolean {
   return ext.includes('pdf') || url.includes('.pdf');
 }
 
+function isAudioAttachment(att: IslamHouseAttachment): boolean {
+  const ext = att.extension_type?.toLowerCase() || '';
+  const url = att.url?.toLowerCase() || '';
+  return ext === 'mp3' || ext === 'm4a' || ext === 'ogg' || url.endsWith('.mp3') || url.endsWith('.m4a');
+}
+
+function isVideoAttachment(att: IslamHouseAttachment): boolean {
+  const ext = att.extension_type?.toLowerCase() || '';
+  const url = att.url?.toLowerCase() || '';
+  return ext.includes('mp4') || url.includes('.mp4');
+}
+
 type LibrarySection = 'books' | 'tafseer' | 'articles' | 'fatwa' | 'khotab';
 
 const LIBRARY_LANGUAGES = [
@@ -44,6 +59,13 @@ const LIBRARY_LANGUAGES = [
   { code: 'es', label: 'Español' },
   { code: 'tr', label: 'Türkçe' },
   { code: 'id', label: 'Bahasa Indonesia' },
+  { code: 'bn', label: 'বাংলা (Bengali)' },
+  { code: 'hi', label: 'हिन्दी (Hindi)' },
+  { code: 'de', label: 'Deutsch' },
+  { code: 'ru', label: 'Русский' },
+  { code: 'fa', label: 'فارسی' },
+  { code: 'pt', label: 'Português' },
+  { code: 'bs', label: 'Bosanski' },
 ];
 
 export const LibraryView = () => {
@@ -53,10 +75,19 @@ export const LibraryView = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [jumpPageInput, setJumpPageInput] = useState('');
 
   const [tafseerItems, setTafseerItems] = useState<RisalaQuranItem[]>([]);
   const [ihItems, setIhItems] = useState<IslamHouseItem[]>([]);
+
+  // Inline on-page preview state (for Books, Articles, Fatwas, Khutbahs)
+  const [inlineExpandedId, setInlineExpandedId] = useState<number | null>(null);
+  const [inlineDetails, setInlineDetails] = useState<Record<string, IslamHouseItem>>({});
+  const [loadingInlineKey, setLoadingInlineKey] = useState<string | null>(null);
+  const [inlinePdfPreviewUrl, setInlinePdfPreviewUrl] = useState<string | null>(null);
 
   const [detailModal, setDetailModal] = useState<IslamHouseItem | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
@@ -85,6 +116,8 @@ export const LibraryView = () => {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setInlineExpandedId(null);
+    setInlinePdfPreviewUrl(null);
 
     if (section === 'tafseer') {
       fetchRisalaQuranTafseer(language === 'ar' ? 'ar' : 'en', page)
@@ -92,6 +125,7 @@ export const LibraryView = () => {
           if (!cancelled) {
             setTafseerItems(res.data);
             setTotalPages(res.lastPage);
+            setTotalItems(res.total);
           }
         })
         .finally(() => !cancelled && setLoading(false));
@@ -101,6 +135,7 @@ export const LibraryView = () => {
           if (!cancelled) {
             setIhItems(res.data);
             setTotalPages(res.totalPages);
+            setTotalItems(res.totalItems);
           }
         })
         .finally(() => !cancelled && setLoading(false));
@@ -110,6 +145,63 @@ export const LibraryView = () => {
       cancelled = true;
     };
   }, [section, language, page]);
+
+  const handleAppendNextPage = async () => {
+    if (page >= totalPages || loadingMore) return;
+    const nextPage = page + 1;
+    setLoadingMore(true);
+    try {
+      if (section === 'tafseer') {
+        const res = await fetchRisalaQuranTafseer(language === 'ar' ? 'ar' : 'en', nextPage);
+        setTafseerItems((prev) => {
+          const merged = [...prev, ...res.data];
+          return Array.from(new Map(merged.map((t) => [t.id, t])).values());
+        });
+        setPage(nextPage);
+        setTotalPages(res.lastPage);
+        setTotalItems(res.total);
+      } else {
+        const res = await fetchIslamHouseItems(section, language, nextPage, 18);
+        setIhItems((prev) => {
+          const merged = [...prev, ...res.data];
+          return Array.from(new Map(merged.map((b) => [b.id, b])).values());
+        });
+        setPage(nextPage);
+        setTotalPages(res.totalPages);
+        setTotalItems(res.totalItems);
+      }
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const handleToggleInlinePreview = async (item: IslamHouseItem) => {
+    if (inlineExpandedId === item.id) {
+      setInlineExpandedId(null);
+      setInlinePdfPreviewUrl(null);
+      return;
+    }
+    setInlineExpandedId(item.id);
+    setInlinePdfPreviewUrl(null);
+    const key = `${language}-${item.id}`;
+    const existing = inlineDetails[key] || (item.attachments && item.attachments.length > 0 ? item : null);
+    if (existing) {
+      const firstPdf = existing.attachments?.find(isPdfAttachment);
+      if (firstPdf) setInlinePdfPreviewUrl(firstPdf.url);
+      if (existing.full_description) return;
+    }
+    setLoadingInlineKey(key);
+    try {
+      const full = await fetchIslamHouseItemDetails(item.id, item.source_language || language);
+      if (full) {
+        setInlineDetails((prev) => ({ ...prev, [key]: full }));
+        const firstPdf = full.attachments?.find(isPdfAttachment);
+        if (firstPdf) setInlinePdfPreviewUrl(firstPdf.url);
+      }
+    } finally {
+      setLoadingInlineKey(null);
+    }
+  };
 
   const handleOpenItem = async (item: IslamHouseItem, autoPreviewPdf = false) => {
     setDetailModal(item);
@@ -318,6 +410,17 @@ export const LibraryView = () => {
 
       {/* Open Editorial Body */}
       <div className="px-6 pt-6 pb-60 md:pb-48 max-w-5xl mx-auto w-full">
+        {!loading && totalItems > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-2 border-b border-stone-200/70 text-[11px] font-mono text-stone-400">
+            <span>
+              {totalItems.toLocaleString()} Items Available ({language.toUpperCase()})
+            </span>
+            <span className="tabular-nums">
+              Page {page} of {totalPages}
+            </span>
+          </div>
+        )}
+
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20">
             <div className="w-10 h-10 border-4 border-brand-accent/20 border-t-brand-accent rounded-full animate-spin mb-4" />
@@ -390,105 +493,205 @@ export const LibraryView = () => {
             No items found for this language or search.
           </p>
         ) : section === 'books' ? (
-          /* Books & PDFs: Show real book covers cleanly when available */
+          /* Books & PDFs: Inline PDF/MP3/MP4 previews right on the page + Reader Modal */
           <div className="divide-y divide-stone-200/70">
             {filteredIhItems.map((item) => {
               const author = item.prepared_by?.find((p) => p.title)?.title || 'IslamHouse';
-              const pdfAttachment = item.attachments?.find((a) =>
-                a.extension_type?.toLowerCase().includes('pdf')
-              );
+              const pdfAttachment = item.attachments?.find(isPdfAttachment);
               const saved = isItemSaved(`library-books-${item.id}`);
-              return (
-                <article
-                  key={item.id}
-                  className="py-6 flex flex-col sm:flex-row sm:items-start gap-5 group"
-                >
-                  {item.image && (
-                    <button
-                      type="button"
-                      onClick={() => handleOpenItem(item)}
-                      className="w-24 sm:w-28 aspect-[3/4] rounded-lg overflow-hidden bg-stone-100 shrink-0 shadow-sm"
-                    >
-                      <img
-                        src={item.image}
-                        alt={item.title}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      />
-                    </button>
-                  )}
+              const key = `${language}-${item.id}`;
+              const isExpanded = inlineExpandedId === item.id;
+              const detail = inlineDetails[key] || item;
+              const isLoadingInline = loadingInlineKey === key;
+              const inlineAudios = (detail.attachments || []).filter(isAudioAttachment);
+              const inlineVideos = (detail.attachments || []).filter(isVideoAttachment);
+              const inlinePdfs = (detail.attachments || []).filter(isPdfAttachment);
 
-                  <div className="flex-1 min-w-0 space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-[11px] font-mono uppercase tracking-wider text-brand-accent truncate">
-                        Book · {author}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleSaveIhLibraryItem(item, 'books')}
-                        aria-label={saved ? 'Remove saved book' : 'Save book'}
-                        className={`p-1 transition-colors shrink-0 ${
-                          saved ? 'text-red-500' : 'text-stone-400 hover:text-brand-accent'
-                        }`}
-                      >
-                        <Bookmark size={15} fill={saved ? 'currentColor' : 'none'} />
-                      </button>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenItem(item)}
-                      className="text-left block"
-                    >
-                      <h3 className="font-playfair text-xl font-bold text-stone-900 group-hover:text-brand-accent transition-colors">
-                        {item.title}
-                      </h3>
-                    </button>
-                    {item.description && (
-                      <p className="text-sm text-stone-600 line-clamp-3 leading-relaxed max-w-3xl">
-                        {item.description}
-                      </p>
-                    )}
-                    <div className="pt-1 flex flex-wrap items-center gap-5 text-xs">
+              return (
+                <article key={item.id} className="py-6 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-start gap-5 group">
+                    {item.image && (
                       <button
                         type="button"
                         onClick={() => handleOpenItem(item, true)}
-                        className="font-semibold text-brand-accent hover:text-stone-900 transition-colors"
+                        className="w-24 sm:w-28 aspect-[3/4] rounded-lg overflow-hidden bg-stone-100 shrink-0 shadow-sm"
                       >
-                        Read Inside Page →
+                        <img
+                          src={item.image}
+                          alt={item.title}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
                       </button>
-                      {pdfAttachment && (
-                        <a
-                          href={pdfAttachment.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 text-stone-600 hover:text-brand-accent transition-colors"
+                    )}
+
+                    <div className="flex-1 min-w-0 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-[11px] font-mono uppercase tracking-wider text-brand-accent truncate">
+                          Book · {author} · {item.num_attachments || item.attachments?.length || 1} file
+                          {(item.num_attachments || item.attachments?.length || 1) !== 1 ? 's' : ''}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSaveIhLibraryItem(item, 'books')}
+                          aria-label={saved ? 'Remove saved book' : 'Save book'}
+                          className={`p-1 transition-colors shrink-0 ${
+                            saved ? 'text-red-500' : 'text-stone-400 hover:text-brand-accent'
+                          }`}
                         >
-                          <Download size={13} className="text-brand-accent" />
-                          <span>Save PDF ({pdfAttachment.size})</span>
-                        </a>
+                          <Bookmark size={15} fill={saved ? 'currentColor' : 'none'} />
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenItem(item)}
+                        className="text-left block"
+                      >
+                        <h3 className="font-playfair text-xl font-bold text-stone-900 group-hover:text-brand-accent transition-colors">
+                          {item.title}
+                        </h3>
+                      </button>
+                      {item.description && (
+                        <p className="text-sm text-stone-600 line-clamp-3 leading-relaxed max-w-3xl">
+                          {item.description}
+                        </p>
                       )}
+                      <div className="pt-1 flex flex-wrap items-center gap-5 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleInlinePreview(item)}
+                          className="inline-flex items-center gap-1.5 font-semibold text-brand-accent hover:text-stone-900 transition-colors"
+                        >
+                          <FileText size={13} />
+                          <span>{isExpanded ? 'Hide Inline Preview' : 'Preview PDF / Media on Page'}</span>
+                          {isExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenItem(item, true)}
+                          className="font-semibold text-stone-600 hover:text-brand-accent transition-colors"
+                        >
+                          Full Reader Modal →
+                        </button>
+                        {pdfAttachment && (
+                          <a
+                            href={pdfAttachment.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 text-stone-600 hover:text-brand-accent transition-colors"
+                          >
+                            <Download size={13} className="text-brand-accent" />
+                            <span>Save PDF ({pdfAttachment.size})</span>
+                          </a>
+                        )}
+                      </div>
                     </div>
                   </div>
+
+                  {isExpanded && (
+                    <div className="pl-3 sm:pl-4 border-l-2 border-brand-accent/40 space-y-4">
+                      {isLoadingInline ? (
+                        <div className="flex items-center gap-2 text-xs text-stone-500 py-2">
+                          <Loader2 size={14} className="animate-spin text-brand-accent" />
+                          <span>Loading PDF, MP3 &amp; MP4 attachments...</span>
+                        </div>
+                      ) : (
+                        <>
+                          {inlineVideos.map((att, idx) => (
+                            <div key={`v-${idx}`} className="space-y-1.5 max-w-3xl">
+                              <p className="text-xs font-medium text-stone-800 flex items-center gap-1.5">
+                                <Film size={13} className="text-brand-accent" />
+                                <span>{att.description || item.title} · {att.size}</span>
+                              </p>
+                              <div className="bg-black rounded-xl overflow-hidden aspect-video">
+                                <video src={att.url} controls playsInline preload="metadata" className="w-full h-full" />
+                              </div>
+                            </div>
+                          ))}
+
+                          {inlineAudios.map((att, idx) => (
+                            <div key={`a-${idx}`} className="py-2 space-y-1.5 max-w-3xl">
+                              <div className="flex items-center justify-between gap-2 text-xs">
+                                <span className="font-medium text-stone-800 flex items-center gap-1.5 truncate">
+                                  <Headphones size={13} className="text-brand-accent shrink-0" />
+                                  <span className="truncate">{att.description || item.title}</span>
+                                </span>
+                                <span className="font-mono text-stone-400 shrink-0">{att.size}</span>
+                              </div>
+                              <audio controls preload="none" src={att.url} className="w-full h-9" />
+                            </div>
+                          ))}
+
+                          {inlinePdfs.length > 0 && (
+                            <div className="divide-y divide-stone-200/50 max-w-3xl">
+                              {inlinePdfs.map((att, idx) => {
+                                const isViewing = inlinePdfPreviewUrl === att.url;
+                                return (
+                                  <div key={`p-${idx}`} className="py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                                    <span className="font-medium text-stone-800 truncate min-w-0">
+                                      {att.description || item.title}
+                                    </span>
+                                    <div className="flex items-center gap-4 shrink-0">
+                                      <button
+                                        type="button"
+                                        onClick={() => setInlinePdfPreviewUrl(isViewing ? null : att.url)}
+                                        className="inline-flex items-center gap-1 font-semibold text-brand-accent hover:text-stone-900"
+                                      >
+                                        <FileText size={13} />
+                                        <span>{isViewing ? 'Hide Pages' : 'Read All Pages'}</span>
+                                      </button>
+                                      <a
+                                        href={att.url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="inline-flex items-center gap-1 font-mono text-stone-500 hover:text-brand-accent"
+                                      >
+                                        <span>{att.extension_type} · {att.size}</span>
+                                        <Download size={13} />
+                                      </a>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          {inlinePdfPreviewUrl && (
+                            <InPagePdfViewer url={inlinePdfPreviewUrl} title={item.title} />
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )}
                 </article>
               );
             })}
           </div>
         ) : (
-          /* Articles, Fatwas, Khutbahs: Clean unboxed hairline-divided editorial list */
+          /* Articles, Fatwas, Khutbahs: Clean unboxed hairline-divided list with Inline Previews */
           <div className="divide-y divide-stone-200/70 max-w-3xl">
             {filteredIhItems.map((item) => {
               const author = item.prepared_by?.find((p) => p.title)?.title || 'IslamHouse';
               const saved = isItemSaved(`library-${section}-${item.id}`);
+              const key = `${language}-${item.id}`;
+              const isExpanded = inlineExpandedId === item.id;
+              const detail = inlineDetails[key] || item;
+              const isLoadingInline = loadingInlineKey === key;
+              const inlineAudios = (detail.attachments || []).filter(isAudioAttachment);
+              const inlineVideos = (detail.attachments || []).filter(isVideoAttachment);
+              const inlinePdfs = (detail.attachments || []).filter(isPdfAttachment);
+
               return (
-                <article key={item.id} className="py-7 group">
-                  <div className="flex items-center justify-between gap-3 mb-1.5">
+                <article key={item.id} className="py-7 space-y-3 group">
+                  <div className="flex items-center justify-between gap-3">
                     <p className="text-[11px] font-mono uppercase tracking-wider text-brand-accent truncate">
                       {section === 'fatwa'
                         ? 'Fatwa'
                         : section === 'khotab'
                         ? 'Friday Khutbah'
                         : 'Article'}{' '}
-                      · {author}
+                      · {author} · {item.num_attachments || item.attachments?.length || 0} file
+                      {(item.num_attachments || item.attachments?.length || 0) !== 1 ? 's' : ''}
                     </p>
                     <button
                       type="button"
@@ -504,9 +707,9 @@ export const LibraryView = () => {
                   <button
                     type="button"
                     onClick={() => handleOpenItem(item)}
-                    className="w-full text-left block"
+                    className="w-full text-left block space-y-1.5"
                   >
-                    <h3 className="font-playfair text-xl font-bold text-stone-900 group-hover:text-brand-accent transition-colors mb-2">
+                    <h3 className="font-playfair text-xl font-bold text-stone-900 group-hover:text-brand-accent transition-colors">
                       {item.title}
                     </h3>
                     {item.description && (
@@ -515,6 +718,107 @@ export const LibraryView = () => {
                       </p>
                     )}
                   </button>
+
+                  <div className="flex flex-wrap items-center gap-5 text-xs pt-1">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleInlinePreview(item)}
+                      className="inline-flex items-center gap-1.5 font-semibold text-brand-accent hover:text-stone-900 transition-colors"
+                    >
+                      <FileText size={13} />
+                      <span>{isExpanded ? 'Hide Preview' : 'Preview Full Text / PDF / Media'}</span>
+                      {isExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenItem(item, true)}
+                      className="font-medium text-stone-500 hover:text-brand-accent transition-colors"
+                    >
+                      Open Reader Modal →
+                    </button>
+                  </div>
+
+                  {isExpanded && (
+                    <div className="pl-3 sm:pl-4 border-l-2 border-brand-accent/40 space-y-4 pt-1">
+                      {isLoadingInline ? (
+                        <div className="flex items-center gap-2 text-xs text-stone-500 py-2">
+                          <Loader2 size={14} className="animate-spin text-brand-accent" />
+                          <span>Loading full text &amp; media attachments...</span>
+                        </div>
+                      ) : (
+                        <>
+                          {detail.full_description && (
+                            <p className="text-sm text-stone-700 leading-relaxed whitespace-pre-line">
+                              {detail.full_description}
+                            </p>
+                          )}
+
+                          {inlineVideos.map((att, idx) => (
+                            <div key={`v-${idx}`} className="space-y-1.5">
+                              <p className="text-xs font-medium text-stone-800 flex items-center gap-1.5">
+                                <Film size={13} className="text-brand-accent" />
+                                <span>{att.description || item.title} · {att.size}</span>
+                              </p>
+                              <div className="bg-black rounded-xl overflow-hidden aspect-video">
+                                <video src={att.url} controls playsInline preload="metadata" className="w-full h-full" />
+                              </div>
+                            </div>
+                          ))}
+
+                          {inlineAudios.map((att, idx) => (
+                            <div key={`a-${idx}`} className="py-2 space-y-1.5">
+                              <div className="flex items-center justify-between gap-2 text-xs">
+                                <span className="font-medium text-stone-800 flex items-center gap-1.5 truncate">
+                                  <Headphones size={13} className="text-brand-accent shrink-0" />
+                                  <span className="truncate">{att.description || item.title}</span>
+                                </span>
+                                <span className="font-mono text-stone-400 shrink-0">{att.size}</span>
+                              </div>
+                              <audio controls preload="none" src={att.url} className="w-full h-9" />
+                            </div>
+                          ))}
+
+                          {inlinePdfs.length > 0 && (
+                            <div className="divide-y divide-stone-200/50">
+                              {inlinePdfs.map((att, idx) => {
+                                const isViewing = inlinePdfPreviewUrl === att.url;
+                                return (
+                                  <div key={`p-${idx}`} className="py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                                    <span className="font-medium text-stone-800 truncate min-w-0">
+                                      {att.description || item.title}
+                                    </span>
+                                    <div className="flex items-center gap-4 shrink-0">
+                                      <button
+                                        type="button"
+                                        onClick={() => setInlinePdfPreviewUrl(isViewing ? null : att.url)}
+                                        className="inline-flex items-center gap-1 font-semibold text-brand-accent hover:text-stone-900"
+                                      >
+                                        <FileText size={13} />
+                                        <span>{isViewing ? 'Hide Pages' : 'Read All Pages'}</span>
+                                      </button>
+                                      <a
+                                        href={att.url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="inline-flex items-center gap-1 font-mono text-stone-500 hover:text-brand-accent"
+                                      >
+                                        <span>{att.extension_type} · {att.size}</span>
+                                        <Download size={13} />
+                                      </a>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          {inlinePdfPreviewUrl && (
+                            <InPagePdfViewer url={inlinePdfPreviewUrl} title={item.title} />
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )}
                 </article>
               );
             })}
@@ -522,26 +826,69 @@ export const LibraryView = () => {
         )}
 
         {totalPages > 1 && (
-          <div className="flex items-center justify-center gap-6 pt-10">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="text-xs font-medium text-stone-700 hover:text-brand-accent disabled:opacity-35"
-            >
-              ← Previous
-            </button>
-            <span className="text-xs font-mono text-stone-500 tabular-nums">
-              {page} / {totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => p + 1)}
-              className="text-xs font-medium text-stone-700 hover:text-brand-accent disabled:opacity-35"
-            >
-              Next →
-            </button>
+          <div className="flex flex-col items-center gap-4 pt-10">
+            {page < totalPages && (
+              <button
+                type="button"
+                disabled={loadingMore}
+                onClick={handleAppendNextPage}
+                className="text-xs font-semibold uppercase tracking-wider text-brand-accent hover:text-stone-900 disabled:opacity-40 transition-colors"
+              >
+                {loadingMore
+                  ? 'Loading Next Page...'
+                  : `Load & Append Next Page (${page + 1} of ${totalPages})`}
+              </button>
+            )}
+
+            <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="text-xs font-medium text-stone-700 hover:text-brand-accent disabled:opacity-35"
+              >
+                ← Previous
+              </button>
+              <span className="text-xs font-mono text-stone-500 tabular-nums">
+                Page {page} / {totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => p + 1)}
+                className="text-xs font-medium text-stone-700 hover:text-brand-accent disabled:opacity-35"
+              >
+                Next →
+              </button>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const num = parseInt(jumpPageInput, 10);
+                  if (!Number.isNaN(num)) {
+                    setPage(Math.max(1, Math.min(totalPages, num)));
+                    setJumpPageInput('');
+                  }
+                }}
+                className="flex items-center gap-1.5"
+              >
+                <input
+                  type="number"
+                  min={1}
+                  max={totalPages}
+                  value={jumpPageInput}
+                  onChange={(e) => setJumpPageInput(e.target.value)}
+                  placeholder={`1–${totalPages}`}
+                  aria-label="Jump to library page"
+                  className="w-16 px-2 py-1 text-xs font-mono border-b border-stone-300 bg-transparent outline-none focus:border-brand-accent text-center tabular-nums"
+                />
+                <button
+                  type="submit"
+                  className="text-xs font-medium text-brand-accent hover:text-stone-900"
+                >
+                  Go
+                </button>
+              </form>
+            </div>
           </div>
         )}
       </div>
@@ -614,6 +961,32 @@ export const LibraryView = () => {
                 {detailModal.full_description || detailModal.description}
               </p>
             )}
+
+            {/* Render Attached MP4 Video & MP3 Audio Previews Directly in Reader Modal */}
+            {detailModal.attachments?.filter(isVideoAttachment).map((att, idx) => (
+              <div key={`modal-v-${idx}`} className="space-y-1.5">
+                <p className="text-xs font-medium text-stone-800 flex items-center gap-1.5">
+                  <Film size={13} className="text-brand-accent" />
+                  <span>{att.description || detailModal.title} · {att.size}</span>
+                </p>
+                <div className="bg-black rounded-xl overflow-hidden aspect-video">
+                  <video src={att.url} controls playsInline preload="metadata" className="w-full h-full" />
+                </div>
+              </div>
+            ))}
+
+            {detailModal.attachments?.filter(isAudioAttachment).map((att, idx) => (
+              <div key={`modal-a-${idx}`} className="py-2 space-y-1.5 border-y border-stone-200/60">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-medium text-stone-800 flex items-center gap-1.5 truncate">
+                    <Headphones size={13} className="text-brand-accent shrink-0" />
+                    <span className="truncate">{att.description || detailModal.title}</span>
+                  </span>
+                  <span className="font-mono text-stone-400 shrink-0">{att.size}</span>
+                </div>
+                <audio controls preload="none" src={att.url} className="w-full h-9" />
+              </div>
+            ))}
 
             {/* Render All Pages of the Khutbah / PDF Directly Inside Webpage */}
             {activePdfUrl && (

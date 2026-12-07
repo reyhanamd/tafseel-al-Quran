@@ -130,6 +130,8 @@ export function getSectionHref(tab: NavTab): string {
   switch (tab) {
     case "surahs":
       return "/surahs";
+    case "quran-pdfs":
+      return "/surahs/pdfs";
     case "hadith":
       return "/hadith";
     case "media":
@@ -196,6 +198,15 @@ export function parseRouteFromLocation(pathname: string, search: string): Parsed
     };
   }
 
+  if (cleanPath === "/surahs/pdfs" || cleanPath === "/quran-pdfs") {
+    return {
+      tab: "quran-pdfs",
+      surahNumber: null,
+      collectionId: null,
+      searchQuery: q,
+      hadQueryOrLegacyParams: cleanPath === "/quran-pdfs",
+    };
+  }
   if (cleanPath === "/surahs") {
     return { tab: "surahs", surahNumber: null, collectionId: null, searchQuery: q, hadQueryOrLegacyParams: false };
   }
@@ -241,7 +252,7 @@ export function parseRouteFromLocation(pathname: string, search: string): Parsed
   const sectionParam = params.get("section");
   if (sectionParam) {
     const normalized = sectionParam === "saved" ? "bookmarks" : sectionParam;
-    const validTabs: NavTab[] = ["discover", "surahs", "hadith", "media", "library", "bookmarks"];
+    const validTabs: NavTab[] = ["discover", "surahs", "quran-pdfs", "hadith", "media", "library", "bookmarks"];
     if (validTabs.includes(normalized as NavTab)) {
       return {
         tab: normalized as NavTab,

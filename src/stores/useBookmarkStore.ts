@@ -32,11 +32,11 @@ export interface SavedEntry {
   referenceText?: string;
   metaBadge?: string;
   navPayload: {
-    tab: 'surahs' | 'hadith' | 'media' | 'library';
+    tab: 'surahs' | 'quran-pdfs' | 'hadith' | 'media' | 'library';
     surahNumber?: number;
     ayahNumber?: number;
     hadithCollectionId?: string;
-    mediaTab?: 'recitations' | 'audios' | 'videos';
+    mediaTab?: 'recitations' | 'audios' | 'videos' | 'all';
     librarySection?: 'books' | 'tafseer' | 'articles' | 'fatwa' | 'khotab';
     itemId?: string | number;
     language?: string;

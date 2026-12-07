@@ -158,17 +158,26 @@ export const InPagePdfViewer: React.FC<InPagePdfViewerProps> = ({ url, title }) 
       )}
 
       {error && (
-        <div className="py-8 text-center space-y-3 border border-stone-200/80 rounded-xl px-4">
-          <p className="text-sm text-stone-600">{error}</p>
-          <a
-            href={url}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-2 bg-brand-accent text-white px-5 py-2 rounded-full text-xs font-semibold"
-          >
-            <Download size={14} />
-            <span>Download PDF</span>
-          </a>
+        <div className="space-y-3">
+          <div className="rounded-xl overflow-hidden border border-stone-200/80 bg-white shadow-sm">
+            <iframe
+              src={`${url}#toolbar=1&navpanes=0&view=FitH`}
+              title={title || 'PDF Document Preview'}
+              className="w-full h-[72vh] min-h-[460px] bg-white"
+            />
+          </div>
+          <div className="flex items-center justify-between gap-3 text-xs text-stone-500">
+            <span>Embedded PDF preview inside page</span>
+            <a
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 font-medium text-brand-accent hover:text-stone-900 transition-colors"
+            >
+              <Download size={13} />
+              <span>Open / Download Full PDF</span>
+            </a>
+          </div>
         </div>
       )}
 

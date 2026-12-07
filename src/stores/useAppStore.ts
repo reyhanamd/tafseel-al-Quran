@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { Surah, MergedAyah, QuranEncTranslationEdition } from '@/lib/types';
 
-export type NavTab = 'discover' | 'surahs' | 'hadith' | 'media' | 'library' | 'bookmarks';
+export type NavTab = 'discover' | 'surahs' | 'quran-pdfs' | 'hadith' | 'media' | 'library' | 'bookmarks';
 
 interface AppState {
   surahsList: Surah[];

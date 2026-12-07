@@ -7,6 +7,7 @@ import React from "react";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { SurahView } from "@/components/quran/SurahView";
 import { SurahDirectoryView } from "@/components/quran/SurahDirectoryView";
+import { QuranPdfsView } from "@/components/quran/QuranPdfsView";
 import { BookmarksView } from "@/components/quran/BookmarksView";
 import { HadithView } from "@/components/quran/HadithView";
 import { MediaView } from "@/components/media/MediaView";
@@ -268,10 +269,16 @@ export default function App() {
         item: `${origin}${getHadithHref(activeCollectionId)}`,
       });
     } else if (effectiveTab === "surahs") {
-      pageTitle = "All 114 Qur'an Surahs & PDFs – Tafseel-al-Qur'an";
+      pageTitle = "All 114 Qur'an Surahs – Tafseel-al-Qur'an";
       pageDescription =
-        "Browse all 114 Surahs (6,236 verses) of the Noble Qur'an with Uthmani script, Al-Mukhtasar Tafsir, audio recitations, and 38+ full Mushaf PDF editions.";
+        "Browse all 114 Surahs (6,236 verses) of the Noble Qur'an with Uthmani script, Al-Mukhtasar Tafsir, audio recitations, and complete Qur'an PDFs.";
       breadcrumbs.push({ name: "All 114 Surahs", item: `${origin}/surahs` });
+    } else if (effectiveTab === "quran-pdfs") {
+      pageTitle = "Complete Qur'an & Surah PDFs – Tafseel-al-Qur'an";
+      pageDescription =
+        "Preview inside page or download complete 114-Surah Mushafs, translations, Tafsir, and Qur'an Sciences in PDF across 38+ languages.";
+      breadcrumbs.push({ name: "All 114 Surahs", item: `${origin}/surahs` });
+      breadcrumbs.push({ name: "Complete Qur'an PDFs", item: `${origin}/surahs/pdfs` });
     } else if (effectiveTab === "hadith") {
       pageTitle = "Hadith & Sunnah Collections – Tafseel-al-Qur'an";
       pageDescription =
@@ -569,17 +576,25 @@ export default function App() {
 
   const showMedia = !activeSurah && !activeCollectionId && (desktopTab === "media" || mobileTab === "media");
   const showLibrary = !activeSurah && !activeCollectionId && (desktopTab === "library" || mobileTab === "library");
+  const showQuranPdfs =
+    !activeSurah &&
+    !activeCollectionId &&
+    !showMedia &&
+    !showLibrary &&
+    (desktopTab === "quran-pdfs" || mobileTab === "quran-pdfs");
   const showSurahDirectory =
     !activeSurah &&
     !activeCollectionId &&
     !showMedia &&
     !showLibrary &&
+    !showQuranPdfs &&
     (desktopTab === "surahs" || mobileTab === "surahs");
   const showBookmarks =
     !activeSurah &&
     !activeCollectionId &&
     !showMedia &&
     !showLibrary &&
+    !showQuranPdfs &&
     !showSurahDirectory &&
     (desktopTab === "bookmarks" || mobileTab === "bookmarks");
   const showDesktopHadithSidebar = !activeSurah && desktopTab === "hadith";
@@ -631,7 +646,9 @@ export default function App() {
           <nav aria-label="Main Navigation" className="flex items-center gap-6">
             {desktopNavItems.map((item) => {
               const Icon = item.icon;
-              const isActive = desktopTab === item.id;
+              const isActive =
+                desktopTab === item.id ||
+                (item.id === "surahs" && desktopTab === "quran-pdfs");
               return (
                 <a
                   key={item.id}
@@ -708,6 +725,16 @@ export default function App() {
               className="flex-1 flex flex-col min-h-0 h-full w-full"
             >
               <LibraryView />
+            </motion.div>
+          ) : showQuranPdfs ? (
+            <motion.div
+              key="quran-pdfs"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              className="flex-1 flex flex-col min-h-0 h-full w-full"
+            >
+              <QuranPdfsView />
             </motion.div>
           ) : showSurahDirectory ? (
             <motion.div
@@ -1133,18 +1160,35 @@ export default function App() {
                           Complete Qur&apos;an PDF Editions
                         </p>
                         {homePdfEditions.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => setShowAllHomePdfs((prev) => !prev)}
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-accent hover:text-stone-900 transition-colors"
-                          >
-                            <FileText size={14} />
-                            <span>
-                              {showAllHomePdfs
-                                ? "Hide All PDF Editions"
-                                : `Browse All ${homePdfEditions.length} PDF Editions →`}
-                            </span>
-                          </button>
+                          <div className="flex flex-wrap items-center gap-4">
+                            <button
+                              type="button"
+                              onClick={() => setShowAllHomePdfs((prev) => !prev)}
+                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-stone-900 transition-colors"
+                            >
+                              <FileText size={14} />
+                              <span>
+                                {showAllHomePdfs
+                                  ? "Hide Inline List"
+                                  : `Quick List (${homePdfEditions.length})`}
+                              </span>
+                            </button>
+                            <a
+                              href="/surahs/pdfs"
+                              onClick={(e) => {
+                                if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                                  e.preventDefault();
+                                  setActiveSurah(null);
+                                  useHadithStore.getState().setActiveCollectionId(null);
+                                  setDesktopTab("quran-pdfs");
+                                  setMobileTab("quran-pdfs");
+                                }
+                              }}
+                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-accent hover:text-stone-900 transition-colors"
+                            >
+                              <span>Open Qur&apos;an PDFs Page →</span>
+                            </a>
+                          </div>
                         )}
                       </div>
 
