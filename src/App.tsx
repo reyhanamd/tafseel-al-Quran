@@ -32,6 +32,7 @@ import {
   Home,
   Library as LibraryIcon,
   List,
+  Mail,
   Video,
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
@@ -754,6 +755,14 @@ export default function App() {
                       </span>
                       <span className="text-stone-300" aria-hidden="true">·</span>
                       <a
+                        href="mailto:rehan515ahmad@gmail.com"
+                        className="inline-flex items-center gap-1.5 font-mono text-brand-accent hover:text-stone-900 transition-colors"
+                      >
+                        <Mail size={13} />
+                        <span>rehan515ahmad@gmail.com</span>
+                      </a>
+                      <span className="text-stone-300" aria-hidden="true">·</span>
+                      <a
                         href="https://github.com/reyhanamd"
                         target="_blank"
                         rel="noreferrer"
@@ -1277,10 +1286,10 @@ export default function App() {
                       </nav>
                     </div>
 
-                    {/* Craft, Credits & Sources Column */}
+                    {/* Craft, Credits, Contact & Sources Column */}
                     <div className="md:col-span-4 space-y-4">
                       <h3 className="font-playfair text-base font-bold text-stone-900">
-                        Credits &amp; Sources
+                        Credits &amp; Contact
                       </h3>
                       <div className="space-y-2.5 text-sm text-stone-600">
                         <p>
@@ -1291,23 +1300,39 @@ export default function App() {
                           Designed by{" "}
                           <strong className="font-semibold text-stone-900">Tahreem 🌻</strong>
                         </p>
-                        <a
-                          href="https://github.com/reyhanamd"
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 text-xs font-mono text-brand-accent hover:text-stone-900 transition-colors pt-0.5"
-                        >
-                          <Github size={13} />
-                          <span>github.com/reyhanamd</span>
-                          <ExternalLink size={11} />
-                        </a>
+                        <div className="pt-0.5 flex flex-col items-start gap-1.5">
+                          <a
+                            href="mailto:rehan515ahmad@gmail.com"
+                            className="inline-flex items-center gap-1.5 text-xs font-mono text-brand-accent hover:text-stone-900 transition-colors"
+                          >
+                            <Mail size={13} />
+                            <span>rehan515ahmad@gmail.com</span>
+                          </a>
+                          <a
+                            href="https://github.com/reyhanamd"
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 text-xs font-mono text-brand-accent hover:text-stone-900 transition-colors"
+                          >
+                            <Github size={13} />
+                            <span>github.com/reyhanamd</span>
+                            <ExternalLink size={11} />
+                          </a>
+                        </div>
                       </div>
                       <div className="pt-3 border-t border-stone-200/70">
                         <p className="text-xs font-semibold text-stone-800 mb-1">
-                          Verified Data Sources
+                          Content &amp; Inquiries
                         </p>
                         <p className="text-xs text-stone-500 leading-relaxed">
-                          Al-Quran Cloud · QuranEnc · HadithAPI · HadeethEnc · IslamHouse · Risalat Al-Haramain
+                          For content feedback, corrections, or collaboration, contact{" "}
+                          <a
+                            href="mailto:rehan515ahmad@gmail.com"
+                            className="text-brand-accent hover:text-stone-900 underline underline-offset-2"
+                          >
+                            rehan515ahmad@gmail.com
+                          </a>
+                          .
                         </p>
                       </div>
                     </div>
@@ -1325,6 +1350,14 @@ export default function App() {
                       <span>
                         Designed by <strong className="font-semibold text-stone-800">Tahreem 🌻</strong>
                       </span>
+                      <span className="text-stone-300" aria-hidden="true">·</span>
+                      <a
+                        href="mailto:rehan515ahmad@gmail.com"
+                        className="inline-flex items-center gap-1 font-mono text-brand-accent hover:text-stone-900 transition-colors"
+                      >
+                        <Mail size={12} />
+                        <span>rehan515ahmad@gmail.com</span>
+                      </a>
                       <span className="text-stone-300" aria-hidden="true">·</span>
                       <a
                         href="https://github.com/reyhanamd"
