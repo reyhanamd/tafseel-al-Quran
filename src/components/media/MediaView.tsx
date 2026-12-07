@@ -399,7 +399,7 @@ export const MediaView = () => {
     : videos;
 
   return (
-    <div className="flex-1 overflow-auto bg-brand-background pb-[180px] md:pb-28 relative h-full flex flex-col">
+    <div className="flex-1 overflow-auto bg-brand-background relative h-full flex flex-col">
       {/* Compact Scrollable Header (scrolls naturally with content, never blocks reading space) */}
       <div className="bg-brand-background border-b border-stone-200/70 px-5 sm:px-6 pt-3 pb-1">
         <div className="max-w-5xl mx-auto">
@@ -516,7 +516,7 @@ export const MediaView = () => {
       </div>
 
       {/* Main Open Content */}
-      <div className="p-6 max-w-5xl mx-auto w-full flex-1">
+      <div className="px-6 pt-6 pb-60 md:pb-48 max-w-5xl mx-auto w-full">
         {activeTab === 'recitations' && !selectedRecitation && (
           <div className="flex flex-wrap gap-6 pb-4 mb-4 border-b border-stone-200/70">
             {[

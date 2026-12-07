@@ -353,7 +353,7 @@ export const SurahView = () => {
   return (
     <div
       ref={scrollContainerRef}
-      className="flex-1 overflow-auto bg-brand-background pb-[180px] md:pb-32 relative"
+      className="flex-1 overflow-auto bg-brand-background pb-60 md:pb-48 relative"
     >
       {/* Surah Header with Full-Bleed Background */}
       <div className="relative min-h-[48vh] md:min-h-[56vh] flex flex-col items-center justify-center text-center px-4">

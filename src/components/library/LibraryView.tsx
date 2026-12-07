@@ -206,7 +206,7 @@ export const LibraryView = () => {
     : ihItems;
 
   return (
-    <div className="flex-1 overflow-auto bg-brand-background pb-[180px] md:pb-28 relative h-full flex flex-col">
+    <div className="flex-1 overflow-auto bg-brand-background relative h-full flex flex-col">
       {/* Compact Scrollable Header (scrolls naturally with content, keeps full reading viewport) */}
       <div className="bg-brand-background border-b border-stone-200/70 px-5 sm:px-6 pt-3 pb-1">
         <div className="max-w-5xl mx-auto">
@@ -317,7 +317,7 @@ export const LibraryView = () => {
       </div>
 
       {/* Open Editorial Body */}
-      <div className="p-6 max-w-5xl mx-auto w-full flex-1">
+      <div className="px-6 pt-6 pb-60 md:pb-48 max-w-5xl mx-auto w-full">
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20">
             <div className="w-10 h-10 border-4 border-brand-accent/20 border-t-brand-accent rounded-full animate-spin mb-4" />

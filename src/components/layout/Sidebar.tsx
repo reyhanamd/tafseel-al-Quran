@@ -137,7 +137,7 @@ export const Sidebar = () => {
 
       {/* Open Hairline-Divided Lists */}
       <ScrollArea.Root className="flex-1 overflow-hidden">
-        <ScrollArea.Viewport className="h-full w-full px-6 py-2 pb-[180px] md:pb-24">
+        <ScrollArea.Viewport className="h-full w-full px-6 py-2 pb-60 md:pb-40">
           {activeTab === 'surahs' || activeTab === 'discover' ? (
             <div className="divide-y divide-stone-200/60">
               {filteredSurahs.map((surah) => {

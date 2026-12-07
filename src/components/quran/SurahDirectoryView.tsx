@@ -312,7 +312,7 @@ export const SurahDirectoryView = () => {
   );
 
   return (
-    <div className="flex-1 overflow-y-auto bg-brand-background pb-[180px] md:pb-32">
+    <div className="flex-1 overflow-y-auto bg-brand-background pb-60 md:pb-48">
       <div className="max-w-4xl mx-auto px-6 md:px-10 pt-8 md:pt-12">
         {/* Clean Editorial Header */}
         <div className="pb-6 border-b border-stone-200/80">

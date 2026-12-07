@@ -556,7 +556,7 @@ export default function App() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="flex-1 overflow-y-auto bg-brand-background pb-24"
+              className="flex-1 overflow-y-auto bg-brand-background pb-40 md:pb-48"
             >
               {/* Luminous Sanctuary Hero dissolving naturally into #FDFBF7 alabaster */}
               <div className="relative h-[46vh] min-h-[320px] md:h-[52vh] w-full overflow-hidden">

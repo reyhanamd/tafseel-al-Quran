@@ -449,7 +449,7 @@ export const HadithView = () => {
     : pdfBooks;
 
   return (
-    <div className="flex-1 overflow-auto bg-brand-background pb-[180px] md:pb-28 relative h-full flex flex-col">
+    <div className="flex-1 overflow-auto bg-brand-background relative h-full flex flex-col">
       {/* Lightweight Scrollable Header (keeps only minimal top info, no heavy upper dashboard bar) */}
       <div className="bg-brand-background border-b border-stone-200/70 px-6 pt-5 pb-3">
         <div className="max-w-4xl mx-auto">
@@ -630,7 +630,7 @@ export const HadithView = () => {
       </div>
 
       {/* Content - Open Editorial Canvas (No Cards/Boxes) */}
-      <div className="px-6 py-4 max-w-4xl mx-auto w-full flex-1">
+      <div className="px-6 pt-4 pb-60 md:pb-48 max-w-4xl mx-auto w-full">
         {/* SECTION A: CLASSICAL HADITH BOOKS (hadithapi.com - ALL 40,465+ Hadiths) */}
         {isClassicMode && (
           <>

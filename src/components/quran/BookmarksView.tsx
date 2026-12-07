@@ -226,7 +226,7 @@ export const BookmarksView = () => {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-brand-background pb-[180px] md:pb-28">
+    <div className="flex-1 overflow-y-auto bg-brand-background pb-60 md:pb-48">
       <div className="max-w-4xl mx-auto px-5 sm:px-8 pt-6 md:pt-8">
         {/* Header & Category Tabs */}
         <div className="pb-3 border-b border-stone-200/80 space-y-3">
