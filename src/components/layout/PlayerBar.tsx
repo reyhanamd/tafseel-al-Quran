@@ -25,6 +25,7 @@ import { useAudioStore } from '@/stores/useAudioStore';
 import { useBookmarkStore } from '@/stores/useBookmarkStore';
 import { useAppStore } from '@/stores/useAppStore';
 import { useHadithStore } from '@/stores/useHadithStore';
+import { pushBackOverlay, dismissBackOverlay, clearOverlayEntryWithoutBack } from '@/lib/useBackNavigation';
 
 function formatTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
@@ -65,9 +66,28 @@ export const PlayerBar = () => {
   } = useAudioStore();
 
   const { isBookmarked, addBookmark, removeBookmark } = useBookmarkStore();
-  const { activeSurah, mobileTab } = useAppStore();
+  const { activeSurah, mobileTab, desktopTab } = useAppStore();
   const { activeCollectionId } = useHadithStore();
   const isHomePage = !activeSurah && !activeCollectionId && mobileTab === 'discover';
+
+  useEffect(() => {
+    if (!isExpanded) {
+      clearOverlayEntryWithoutBack('player-expanded');
+      return;
+    }
+    const currentTab =
+      typeof window !== 'undefined' && window.innerWidth < 768 ? mobileTab : desktopTab;
+    pushBackOverlay(
+      'player-expanded',
+      () => setExpanded(false),
+      {
+        tab: currentTab,
+        surahNumber: activeSurah?.number ?? null,
+        collectionId: activeCollectionId ?? null,
+      }
+    );
+    return () => clearOverlayEntryWithoutBack('player-expanded');
+  }, [isExpanded, setExpanded, activeCollectionId, activeSurah?.number, desktopTab, mobileTab]);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [rightPanelTab, setRightPanelTab] = useState<'lyrics' | 'queue'>('lyrics');
@@ -183,6 +203,7 @@ export const PlayerBar = () => {
         surahName: queueContextTitle.replace(/^Surah\s+/i, '') || `Surah ${currentTrack.surahNumber}`,
         text: currentTrack.arabicText || '',
         translation: currentTrack.translationText || '',
+        footnotes: currentTrack.footnotes,
       });
     }
   };
@@ -239,7 +260,7 @@ export const PlayerBar = () => {
                 setExpanded(true);
               }
             }}
-            className={`fixed md:bottom-0 left-0 md:left-96 right-0 z-40 cursor-pointer select-none bg-[#181512]/95 backdrop-blur-xl text-white border-t border-white/10 shadow-[0_-10px_35px_rgba(0,0,0,0.22)] ${
+            className={`fixed md:bottom-0 left-0 right-0 z-40 cursor-pointer select-none bg-[#181512]/95 backdrop-blur-xl text-white border-t border-white/10 shadow-[0_-10px_35px_rgba(0,0,0,0.22)] ${
               isHomePage ? 'bottom-0' : 'bottom-[76px]'
             }`}
           >
@@ -391,7 +412,10 @@ export const PlayerBar = () => {
             <header className="relative z-10 flex items-center justify-between px-5 md:px-10 py-4 border-b border-white/10 shrink-0">
               <button
                 type="button"
-                onClick={() => setExpanded(false)}
+                onClick={() => {
+                  setExpanded(false);
+                  dismissBackOverlay('player-expanded');
+                }}
                 aria-label="Collapse player"
                 className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
               >

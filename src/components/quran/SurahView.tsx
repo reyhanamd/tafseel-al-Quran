@@ -11,8 +11,6 @@ import {
   Globe,
   Check,
   ChevronDown,
-  Download,
-  FileText,
 } from 'lucide-react';
 import { useAppStore } from '@/stores/useAppStore';
 import { useAudioStore } from '@/stores/useAudioStore';
@@ -44,6 +42,7 @@ interface AyahCardProps {
   surahNumber: number;
   surahName: string;
   isActive: boolean;
+  isTargeted?: boolean;
   onPlayAyah: (ayahNumber: number) => void;
 }
 
@@ -52,6 +51,7 @@ export const AyahCard: React.FC<AyahCardProps> = ({
   surahNumber,
   surahName,
   isActive,
+  isTargeted = false,
   onPlayAyah,
 }) => {
   const { isPlaying, togglePlayPause, showTranslation } = useAudioStore();
@@ -61,10 +61,10 @@ export const AyahCard: React.FC<AyahCardProps> = ({
   const rowRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (isActive && rowRef.current) {
+    if ((isActive || isTargeted) && rowRef.current) {
       rowRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-  }, [isActive]);
+  }, [isActive, isTargeted]);
 
   const bookmarked = isBookmarked(surahNumber, ayah.numberInSurah);
 
@@ -78,6 +78,7 @@ export const AyahCard: React.FC<AyahCardProps> = ({
         surahName,
         text: ayah.text,
         translation: ayah.translation,
+        footnotes: ayah.footnotes,
       });
     }
   };
@@ -108,7 +109,7 @@ export const AyahCard: React.FC<AyahCardProps> = ({
       animate={{ opacity: 1, y: 0 }}
       className={cn(
         'py-8 md:py-10 px-4 md:px-6 transition-colors duration-300 border-b border-stone-200/70',
-        isActive ? 'bg-brand-accent/[0.04]' : 'bg-transparent'
+        isActive || isTargeted ? 'bg-brand-accent/[0.06]' : 'bg-transparent'
       )}
     >
       {/* Top Action Strip - Unboxed Minimal Controls */}
@@ -228,6 +229,8 @@ export const SurahView = () => {
   const {
     activeSurah,
     activeAyahs,
+    targetAyahNumber,
+    setTargetAyahNumber,
     isLoading,
     setActiveSurah,
     setActiveAyahs,
@@ -241,7 +244,6 @@ export const SurahView = () => {
   const { queue, currentIndex, isPlaying, playQuranSurah, togglePlayPause } = useAudioStore();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [showAllQuranPdfs, setShowAllQuranPdfs] = useState(false);
 
   useEffect(() => {
     if (quranEditions.length === 0) {
@@ -252,10 +254,16 @@ export const SurahView = () => {
   }, [quranEditions.length, setQuranEditions]);
 
   useEffect(() => {
-    if (activeSurah && scrollContainerRef.current) {
+    if (activeSurah && !targetAyahNumber && scrollContainerRef.current) {
       scrollContainerRef.current.scrollTo({ top: 0, behavior: 'instant' });
     }
-  }, [activeSurah]);
+  }, [activeSurah, targetAyahNumber]);
+
+  useEffect(() => {
+    if (!targetAyahNumber) return;
+    const timer = setTimeout(() => setTargetAyahNumber(null), 5000);
+    return () => clearTimeout(timer);
+  }, [targetAyahNumber, setTargetAyahNumber]);
 
   useEffect(() => {
     if (!pickerOpen) return;
@@ -341,12 +349,6 @@ export const SurahView = () => {
 
   const activeEdition =
     editionOptions.find((ed) => ed.key === quranTranslationKey) || editionOptions[0];
-
-  const allQuranPdfEditions = quranEditions.filter((ed) => ed.pdf_url || ed.pdf_pure_url);
-  const currentEditionWithPdf =
-    allQuranPdfEditions.find((ed) => ed.key === quranTranslationKey) ||
-    allQuranPdfEditions.find((ed) => ed.key === 'english_rwwad') ||
-    allQuranPdfEditions[0];
 
   return (
     <div
@@ -509,128 +511,11 @@ export const SurahView = () => {
                 activeTrack?.surahNumber === activeSurah.number &&
                 activeTrack?.ayahNumber === ayah.numberInSurah
               }
+              isTargeted={targetAyahNumber === ayah.numberInSurah}
               onPlayAyah={playFromAyah}
             />
           ))}
         </div>
-
-        {/* End-of-Surah Complete Qur'an & Surah PDFs */}
-        <section className="mt-10 pt-8 pb-6 border-t border-stone-200/80 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-brand-accent">
-                Complete Qur&apos;an PDF Editions
-              </p>
-              <h2 className="font-playfair text-xl font-bold text-stone-900 mt-0.5">
-                Download All 114 Surahs in PDF
-              </h2>
-              <p className="text-xs text-stone-500 mt-1">
-                Save complete Mushaf editions with translation and footnotes from QuranEnc.
-              </p>
-            </div>
-            {allQuranPdfEditions.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setShowAllQuranPdfs((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-brand-accent hover:text-stone-900 transition-colors shrink-0"
-              >
-                <FileText size={15} />
-                <span>
-                  {showAllQuranPdfs
-                    ? 'Hide All Languages'
-                    : `Browse All ${allQuranPdfEditions.length} PDF Editions →`}
-                </span>
-              </button>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-5 pt-1">
-            {currentEditionWithPdf?.pdf_url ? (
-              <a
-                href={currentEditionWithPdf.pdf_url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-800 hover:text-brand-accent border-b border-stone-300 hover:border-brand-accent pb-0.5 transition-colors"
-              >
-                <Download size={13} className="text-brand-accent" />
-                <span>
-                  {currentEditionWithPdf.title} (Full PDF
-                  {currentEditionWithPdf.pdf_size
-                    ? ` · ${(currentEditionWithPdf.pdf_size / (1024 * 1024)).toFixed(1)} MB`
-                    : ''}
-                  )
-                </span>
-              </a>
-            ) : (
-              <a
-                href="https://quranenc.com/downloads/pdf/english_rwwad.pdf"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-800 hover:text-brand-accent border-b border-stone-300 hover:border-brand-accent pb-0.5 transition-colors"
-              >
-                <Download size={13} className="text-brand-accent" />
-                <span>Complete Qur&apos;an PDF (English · Rowwad Center)</span>
-              </a>
-            )}
-            {currentEditionWithPdf?.pdf_mobile_url && (
-              <a
-                href={currentEditionWithPdf.pdf_mobile_url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-600 hover:text-brand-accent border-b border-stone-200 hover:border-brand-accent pb-0.5 transition-colors"
-              >
-                <FileText size={13} className="text-brand-accent" />
-                <span>Mobile PDF</span>
-              </a>
-            )}
-          </div>
-
-          {showAllQuranPdfs && allQuranPdfEditions.length > 0 && (
-            <div className="pt-3 border-t border-stone-200/60 divide-y divide-stone-200/50 max-h-80 overflow-y-auto">
-              {allQuranPdfEditions.map((ed) => (
-                <div
-                  key={ed.key}
-                  className="py-2.5 flex items-center justify-between gap-4 text-xs"
-                >
-                  <div className="flex items-baseline gap-2.5 min-w-0">
-                    <span className="font-mono font-semibold text-brand-accent uppercase w-7 shrink-0">
-                      {ed.language_iso_code}
-                    </span>
-                    <span className="text-stone-800 truncate">{ed.title}</span>
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    {ed.pdf_url && (
-                      <a
-                        href={ed.pdf_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 font-medium text-brand-accent hover:text-stone-900"
-                      >
-                        <Download size={12} />
-                        <span>
-                          PDF
-                          {ed.pdf_size
-                            ? ` (${(ed.pdf_size / (1024 * 1024)).toFixed(1)} MB)`
-                            : ''}
-                        </span>
-                      </a>
-                    )}
-                    {ed.pdf_pure_url && (
-                      <a
-                        href={ed.pdf_pure_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-stone-500 hover:text-brand-accent"
-                      >
-                        Text PDF
-                      </a>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
       </div>
     </div>
   );

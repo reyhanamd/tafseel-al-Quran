@@ -16,6 +16,7 @@ import {
   ChevronDown,
   Check,
   ExternalLink,
+  Bookmark,
 } from 'lucide-react';
 import {
   fetchIslamHouseItems,
@@ -31,6 +32,9 @@ import {
 } from '@/lib/types';
 import { SURAH_BACKGROUNDS } from '@/lib/images';
 import { useAudioStore } from '@/stores/useAudioStore';
+import { useBookmarkStore } from '@/stores/useBookmarkStore';
+import { useAppStore } from '@/stores/useAppStore';
+import { pushBackOverlay, dismissBackOverlay, clearOverlayEntryWithoutBack } from '@/lib/useBackNavigation';
 
 const MEDIA_LANGUAGES = [
   { code: 'en', label: 'English' },
@@ -68,6 +72,56 @@ export const MediaView = () => {
   const [audioFallbackItem, setAudioFallbackItem] = useState<IslamHouseItem | null>(null);
   const [loadingItemId, setLoadingItemId] = useState<number | null>(null);
   const { playTrackList } = useAudioStore();
+  const { isItemSaved, saveItem, removeSavedItem } = useBookmarkStore();
+  const { desktopTab, mobileTab, activeSurah } = useAppStore();
+
+  useEffect(() => {
+    const currentTab =
+      typeof window !== 'undefined' && window.innerWidth < 768 ? mobileTab : desktopTab;
+    if (!selectedRecitation) {
+      clearOverlayEntryWithoutBack('media-reciter');
+      return;
+    }
+    pushBackOverlay(
+      'media-reciter',
+      () => {
+        setSelectedRecitation(null);
+        setSearchQuery('');
+      },
+      { tab: currentTab, surahNumber: activeSurah?.number ?? null, collectionId: null }
+    );
+    return () => clearOverlayEntryWithoutBack('media-reciter');
+  }, [selectedRecitation, activeSurah?.number, desktopTab, mobileTab]);
+
+  useEffect(() => {
+    const currentTab =
+      typeof window !== 'undefined' && window.innerWidth < 768 ? mobileTab : desktopTab;
+    if (!activeVideo) {
+      clearOverlayEntryWithoutBack('media-video-modal');
+      return;
+    }
+    pushBackOverlay(
+      'media-video-modal',
+      () => setActiveVideo(null),
+      { tab: currentTab, surahNumber: activeSurah?.number ?? null, collectionId: null }
+    );
+    return () => clearOverlayEntryWithoutBack('media-video-modal');
+  }, [activeVideo, activeSurah?.number, desktopTab, mobileTab]);
+
+  useEffect(() => {
+    const currentTab =
+      typeof window !== 'undefined' && window.innerWidth < 768 ? mobileTab : desktopTab;
+    if (!audioFallbackItem) {
+      clearOverlayEntryWithoutBack('media-audio-modal');
+      return;
+    }
+    pushBackOverlay(
+      'media-audio-modal',
+      () => setAudioFallbackItem(null),
+      { tab: currentTab, surahNumber: activeSurah?.number ?? null, collectionId: null }
+    );
+    return () => clearOverlayEntryWithoutBack('media-audio-modal');
+  }, [audioFallbackItem, activeSurah?.number, desktopTab, mobileTab]);
 
   useEffect(() => {
     let cancelled = false;
@@ -214,6 +268,92 @@ export const MediaView = () => {
     }
   };
 
+  const handleToggleSaveMediaItem = async (
+    item: IslamHouseItem,
+    mediaType: 'videos' | 'audios'
+  ) => {
+    const saveId = `media-${mediaType}-${item.id}`;
+    if (isItemSaved(saveId)) {
+      removeSavedItem(saveId);
+      return;
+    }
+    const full =
+      item.attachments && item.attachments.length > 0 && item.full_description
+        ? item
+        : (await fetchIslamHouseItemDetails(item.id, language)) || item;
+
+    const speaker = full.prepared_by?.find((p) => p.title)?.title;
+    const mp4Att = (full.attachments || []).find(
+      (a) =>
+        a.extension_type?.toLowerCase().includes('mp4') ||
+        a.url?.toLowerCase().includes('.mp4')
+    );
+    const mp3Att = (full.attachments || []).find(
+      (a) =>
+        a.extension_type?.toLowerCase().includes('mp3') ||
+        a.url?.toLowerCase().endsWith('.mp3')
+    );
+
+    saveItem({
+      id: saveId,
+      kind: 'media',
+      sourceLabel:
+        mediaType === 'videos'
+          ? `Media · Islamic Videos (${language.toUpperCase()})`
+          : `Media · Audio Lectures (${language.toUpperCase()})`,
+      title: full.title,
+      subtitle: speaker,
+      bodyText: full.full_description || full.description,
+      navPayload: {
+        tab: 'media',
+        mediaTab: mediaType,
+        itemId: full.id,
+        language,
+        audioUrl: mp3Att?.url,
+        videoUrl: mp4Att?.url,
+        attachments: full.attachments,
+      },
+    });
+  };
+
+  const handleToggleSaveRecitation = async (rec: IslamHouseRecitationItem) => {
+    const saveId = `media-recitation-${rec.id}`;
+    if (isItemSaved(saveId)) {
+      removeSavedItem(saveId);
+      return;
+    }
+    const detail =
+      selectedRecitation?.id === rec.id
+        ? selectedRecitation
+        : await fetchIslamHouseRecitationDetail(rec.id, language);
+    const reciterName =
+      rec.prepared_by?.find((p) => p.kind === 'author' && p.title)?.title ||
+      'Master Reciter';
+    saveItem({
+      id: saveId,
+      kind: 'media',
+      sourceLabel: `Media · Qur'an Reciters (${language.toUpperCase()})`,
+      title: rec.title,
+      subtitle: reciterName,
+      bodyText: detail
+        ? `Complete ${detail.attachments.length}-Surah Qur'an recitation by ${reciterName}.`
+        : `Qur'an recitation by ${reciterName}.`,
+      navPayload: {
+        tab: 'media',
+        mediaTab: 'recitations',
+        itemId: rec.id,
+        language,
+        audioUrl: detail?.attachments?.[0]?.url,
+        attachments: detail?.attachments?.slice(0, 15).map((a) => ({
+          url: a.url,
+          extension_type: a.extension_type || 'mp3',
+          size: a.size,
+          description: a.title || a.description,
+        })),
+      },
+    });
+  };
+
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const activeLangLabel =
     MEDIA_LANGUAGES.find((l) => l.code === language)?.label || language.toUpperCase();
@@ -260,31 +400,26 @@ export const MediaView = () => {
 
   return (
     <div className="flex-1 overflow-auto bg-brand-background pb-[180px] md:pb-28 relative h-full flex flex-col">
-      {/* Clean Sticky Header with Underline Tabs */}
-      <div className="sticky top-0 bg-brand-background/95 backdrop-blur-xl border-b border-stone-200/70 z-30 px-6 pt-5">
+      {/* Compact Scrollable Header (scrolls naturally with content, never blocks reading space) */}
+      <div className="bg-brand-background border-b border-stone-200/70 px-5 sm:px-6 pt-3 pb-1">
         <div className="max-w-5xl mx-auto">
-          <div className="flex flex-wrap items-center justify-between gap-4 pb-3">
-            <div>
-              <h1 className="font-playfair text-2xl font-bold text-stone-900">
-                Qur&apos;an Reciters, Audio &amp; Video
-              </h1>
-              <p className="text-xs font-mono text-stone-500">
-                Full 114-Surah Recitations · Lectures · Islamic Videos
-              </p>
-            </div>
+          <div className="flex items-center justify-between gap-3 pb-1.5">
+            <h1 className="font-playfair text-lg sm:text-xl font-bold text-stone-900 truncate min-w-0">
+              Media &amp; Recitations
+            </h1>
 
-            {/* Clean Custom Warm-Alabaster Language Menu */}
-            <div className="relative">
+            {/* Viewport-Safe Warm-Alabaster Language Menu */}
+            <div className="relative shrink-0">
               <button
                 type="button"
                 onClick={() => setLangMenuOpen((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-700 hover:text-brand-accent border-b border-stone-200 pb-1 transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-700 hover:text-brand-accent border-b border-stone-200 pb-0.5 transition-colors max-w-[140px]"
               >
-                <Globe size={14} className="text-brand-accent" />
-                <span>{activeLangLabel}</span>
+                <Globe size={13} className="text-brand-accent shrink-0" />
+                <span className="truncate">{activeLangLabel}</span>
                 <ChevronDown
-                  size={13}
-                  className={`transition-transform duration-200 ${langMenuOpen ? 'rotate-180' : ''}`}
+                  size={12}
+                  className={`shrink-0 transition-transform duration-200 ${langMenuOpen ? 'rotate-180' : ''}`}
                 />
               </button>
 
@@ -295,7 +430,7 @@ export const MediaView = () => {
                     onClick={() => setLangMenuOpen(false)}
                     aria-hidden="true"
                   />
-                  <div className="absolute right-0 top-full mt-2 z-50 w-52 bg-brand-background rounded-xl shadow-xl border border-stone-200/90 py-1 px-1 divide-y divide-stone-200/50">
+                  <div className="absolute right-0 top-full mt-1.5 z-50 w-52 max-w-[calc(100vw-2.5rem)] max-h-[60vh] overflow-y-auto bg-brand-background rounded-xl shadow-xl border border-stone-200/90 py-1 px-1 divide-y divide-stone-200/50">
                     {MEDIA_LANGUAGES.map((l) => {
                       const selected = l.code === language;
                       return (
@@ -307,14 +442,14 @@ export const MediaView = () => {
                             setPage(1);
                             setLangMenuOpen(false);
                           }}
-                          className={`w-full px-3 py-2 flex items-center justify-between text-xs rounded-lg transition-colors ${
+                          className={`w-full px-3 py-2 flex items-center justify-between gap-2 text-xs rounded-lg transition-colors text-left ${
                             selected
                               ? 'bg-brand-accent/[0.08] font-semibold text-stone-900'
                               : 'text-stone-700 hover:bg-stone-900/[0.04]'
                           }`}
                         >
-                          <span>{l.label}</span>
-                          {selected && <Check size={14} className="text-brand-accent" />}
+                          <span className="truncate">{l.label}</span>
+                          {selected && <Check size={14} className="text-brand-accent shrink-0" />}
                         </button>
                       );
                     })}
@@ -324,8 +459,8 @@ export const MediaView = () => {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-6 overflow-x-auto no-scrollbar">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-5 overflow-x-auto no-scrollbar">
               {[
                 { id: 'recitations', label: "Qur'an Reciters", icon: Mic2 },
                 { id: 'audios', label: 'Audio Lectures', icon: Headphones },
@@ -342,22 +477,22 @@ export const MediaView = () => {
                       setPage(1);
                       setSearchQuery('');
                     }}
-                    className={`py-3 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 border-b-2 transition-colors ${
+                    className={`py-2 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 border-b-2 transition-colors ${
                       active
                         ? 'border-brand-accent text-stone-900'
                         : 'border-transparent text-stone-400 hover:text-stone-900'
                     }`}
                   >
-                    <Icon size={14} className={active ? 'text-brand-accent' : ''} />
+                    <Icon size={13} className={active ? 'text-brand-accent' : ''} />
                     <span>{tab.label}</span>
                   </button>
                 );
               })}
             </div>
 
-            <div className="relative w-full sm:w-64 group border-b border-stone-200 focus-within:border-brand-accent transition-colors pb-1">
+            <div className="relative w-full sm:w-56 group border-b border-stone-200 focus-within:border-brand-accent transition-colors pb-1 mb-1 sm:mb-0">
               <Search
-                size={14}
+                size={13}
                 className="absolute left-0 top-1/2 -translate-y-1/2 text-stone-400 group-focus-within:text-brand-accent"
               />
               <input
@@ -373,7 +508,7 @@ export const MediaView = () => {
                     ? 'Filter lectures...'
                     : 'Filter videos...'
                 }
-                className="w-full pl-5 pr-2 py-1 bg-transparent text-xs text-stone-900 placeholder:text-stone-400 outline-none"
+                className="w-full pl-5 pr-2 py-0.5 bg-transparent text-xs text-stone-900 placeholder:text-stone-400 outline-none"
               />
             </div>
           </div>
@@ -420,41 +555,61 @@ export const MediaView = () => {
               {filteredVideos.map((vid, idx) => {
                 const thumb = vid.image || SURAH_BACKGROUNDS[idx % SURAH_BACKGROUNDS.length];
                 const size = vid.attachments?.[0]?.size;
+                const saved = isItemSaved(`media-videos-${vid.id}`);
                 return (
-                  <button
-                    key={vid.id}
-                    type="button"
-                    onClick={() => handleOpenVideo(vid)}
-                    className="text-left group flex flex-col"
-                  >
-                    <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-stone-100 mb-3.5">
-                      <img
-                        src={thumb}
-                        alt={vid.title}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                      <div className="absolute inset-0 bg-black/25 flex items-center justify-center">
-                        <div className="w-11 h-11 rounded-full bg-white/90 text-stone-900 flex items-center justify-center shadow-lg">
-                          {loadingItemId === vid.id ? (
-                            <Loader2 size={18} className="animate-spin" />
-                          ) : (
-                            <Play size={18} fill="currentColor" className="ml-0.5" />
-                          )}
+                  <div key={vid.id} className="text-left group flex flex-col">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenVideo(vid)}
+                      className="text-left block w-full"
+                    >
+                      <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-stone-100 mb-3.5">
+                        <img
+                          src={thumb}
+                          alt={vid.title}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                        <div className="absolute inset-0 bg-black/25 flex items-center justify-center">
+                          <div className="w-11 h-11 rounded-full bg-white/90 text-stone-900 flex items-center justify-center shadow-lg">
+                            {loadingItemId === vid.id ? (
+                              <Loader2 size={18} className="animate-spin" />
+                            ) : (
+                              <Play size={18} fill="currentColor" className="ml-0.5" />
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
+                    </button>
 
-                    <span className="text-xs font-mono text-brand-accent mb-1">
-                      Video {size ? `· ${size}` : ''}
-                    </span>
-                    <h3 className="font-playfair text-lg font-bold text-stone-900 group-hover:text-brand-accent transition-colors line-clamp-2 mb-1.5">
-                      {vid.title}
-                    </h3>
-                    {vid.description && (
-                      <p className="text-xs text-stone-500 line-clamp-2">{vid.description}</p>
-                    )}
-                  </button>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="text-xs font-mono text-brand-accent">
+                        Video {size ? `· ${size}` : ''}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleSaveMediaItem(vid, 'videos')}
+                        aria-label={saved ? 'Remove saved video' : 'Save video'}
+                        className={`p-1 transition-colors ${
+                          saved ? 'text-red-500' : 'text-stone-400 hover:text-brand-accent'
+                        }`}
+                      >
+                        <Bookmark size={15} fill={saved ? 'currentColor' : 'none'} />
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenVideo(vid)}
+                      className="text-left"
+                    >
+                      <h3 className="font-playfair text-lg font-bold text-stone-900 group-hover:text-brand-accent transition-colors line-clamp-2 mb-1.5">
+                        {vid.title}
+                      </h3>
+                      {vid.description && (
+                        <p className="text-xs text-stone-500 line-clamp-2">{vid.description}</p>
+                      )}
+                    </button>
+                  </div>
                 );
               })}
             </div>
@@ -468,6 +623,7 @@ export const MediaView = () => {
             <div className="divide-y divide-stone-200/70">
               {filteredAudios.map((aud, idx) => {
                 const speaker = aud.prepared_by?.find((p) => p.title)?.title || 'IslamHouse Audio';
+                const saved = isItemSaved(`media-audios-${aud.id}`);
                 return (
                   <div key={aud.id} className="py-5 flex items-center gap-4 group">
                     {aud.image ? (
@@ -500,6 +656,16 @@ export const MediaView = () => {
                     </div>
                     <button
                       type="button"
+                      onClick={() => handleToggleSaveMediaItem(aud, 'audios')}
+                      aria-label={saved ? 'Remove saved lecture' : 'Save lecture'}
+                      className={`p-2 transition-colors shrink-0 ${
+                        saved ? 'text-red-500' : 'text-stone-400 hover:text-brand-accent'
+                      }`}
+                    >
+                      <Bookmark size={16} fill={saved ? 'currentColor' : 'none'} />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => handlePlayAudioItem(aud, idx)}
                       aria-label={`Play ${aud.title}`}
                       className="w-10 h-10 rounded-full bg-brand-accent text-white flex items-center justify-center shrink-0 hover:opacity-90 transition-opacity"
@@ -524,6 +690,7 @@ export const MediaView = () => {
                   onClick={() => {
                     setSelectedRecitation(null);
                     setSearchQuery('');
+                    dismissBackOverlay('media-reciter');
                   }}
                   className="text-xs font-medium text-brand-accent hover:underline mb-2 block"
                 >
@@ -602,30 +769,45 @@ export const MediaView = () => {
               const reciterName =
                 rec.prepared_by?.find((p) => p.kind === 'author' && p.title)?.title ||
                 'Master Reciter';
+              const saved = isItemSaved(`media-recitation-${rec.id}`);
               return (
-                <button
+                <div
                   key={rec.id}
-                  type="button"
-                  onClick={() => handleOpenReciter(rec)}
-                  className="text-left py-5 border-b border-stone-200/60 transition-colors flex items-center justify-between gap-4 group"
+                  className="py-5 border-b border-stone-200/60 flex items-center justify-between gap-3 group"
                 >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 text-xs text-stone-500 mb-1">
-                      <User size={13} className="text-brand-accent" />
-                      <span className="truncate">{reciterName}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenReciter(rec)}
+                    className="text-left min-w-0 flex-1 flex items-center justify-between gap-4"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 text-xs text-stone-500 mb-1">
+                        <User size={13} className="text-brand-accent" />
+                        <span className="truncate">{reciterName}</span>
+                      </div>
+                      <h3 className="font-playfair text-base font-bold text-stone-900 group-hover:text-brand-accent line-clamp-2 transition-colors">
+                        {rec.title}
+                      </h3>
                     </div>
-                    <h3 className="font-playfair text-base font-bold text-stone-900 group-hover:text-brand-accent line-clamp-2 transition-colors">
-                      {rec.title}
-                    </h3>
-                  </div>
-                  <span className="text-stone-400 group-hover:text-brand-accent shrink-0 transition-colors">
-                    {loadingItemId === rec.id ? (
-                      <Loader2 size={16} className="animate-spin text-brand-accent" />
-                    ) : (
-                      <ChevronRight size={18} />
-                    )}
-                  </span>
-                </button>
+                    <span className="text-stone-400 group-hover:text-brand-accent shrink-0 transition-colors">
+                      {loadingItemId === rec.id ? (
+                        <Loader2 size={16} className="animate-spin text-brand-accent" />
+                      ) : (
+                        <ChevronRight size={18} />
+                      )}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleSaveRecitation(rec)}
+                    aria-label={saved ? 'Remove saved reciter' : 'Save reciter'}
+                    className={`p-2 transition-colors shrink-0 ${
+                      saved ? 'text-red-500' : 'text-stone-400 hover:text-brand-accent'
+                    }`}
+                  >
+                    <Bookmark size={16} fill={saved ? 'currentColor' : 'none'} />
+                  </button>
+                </div>
               );
             })}
           </div>
@@ -660,7 +842,10 @@ export const MediaView = () => {
       {activeVideo && (
         <div
           className="fixed inset-0 z-[90] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 md:p-8"
-          onClick={() => setActiveVideo(null)}
+          onClick={() => {
+            setActiveVideo(null);
+            dismissBackOverlay('media-video-modal');
+          }}
         >
           <div
             className="bg-[#181512] text-white rounded-2xl max-w-4xl w-full overflow-hidden shadow-2xl"
@@ -672,7 +857,10 @@ export const MediaView = () => {
               </h3>
               <button
                 type="button"
-                onClick={() => setActiveVideo(null)}
+                onClick={() => {
+                  setActiveVideo(null);
+                  dismissBackOverlay('media-video-modal');
+                }}
                 aria-label="Close video"
                 className="p-2 text-stone-400 hover:text-white shrink-0"
               >
@@ -736,7 +924,10 @@ export const MediaView = () => {
       {audioFallbackItem && (
         <div
           className="fixed inset-0 z-[90] bg-stone-950/60 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setAudioFallbackItem(null)}
+          onClick={() => {
+            setAudioFallbackItem(null);
+            dismissBackOverlay('media-audio-modal');
+          }}
         >
           <div
             className="bg-brand-background rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-stone-200 space-y-4"
@@ -753,7 +944,10 @@ export const MediaView = () => {
               </div>
               <button
                 type="button"
-                onClick={() => setAudioFallbackItem(null)}
+                onClick={() => {
+                  setAudioFallbackItem(null);
+                  dismissBackOverlay('media-audio-modal');
+                }}
                 aria-label="Close"
                 className="p-1.5 text-stone-400 hover:text-stone-900"
               >

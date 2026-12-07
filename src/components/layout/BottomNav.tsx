@@ -35,7 +35,7 @@ export const BottomNav = () => {
   };
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-[60] md:hidden bg-white/90 backdrop-blur-xl border-t border-stone-200/70 px-3 h-[76px] flex items-center justify-between">
+    <nav className="fixed bottom-0 left-0 right-0 z-[60] md:hidden bg-brand-background/95 backdrop-blur-xl border-t border-stone-200/70 px-3 h-[76px] flex items-center justify-between">
       {tabs.map((tab) => {
         const Icon = tab.icon;
         const isActive = mobileTab === tab.id;

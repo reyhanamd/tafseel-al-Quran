@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import * as ScrollArea from '@radix-ui/react-scroll-area';
-import { Search, Bookmark, List, BookOpen, Video, Library, FileText } from 'lucide-react';
+import { Search, Bookmark, BookOpen, FileText } from 'lucide-react';
 import { useAppStore, NavTab } from '@/stores/useAppStore';
 import { useAudioStore } from '@/stores/useAudioStore';
 import { useBookmarkStore } from '@/stores/useBookmarkStore';
@@ -59,19 +59,6 @@ export const Sidebar = () => {
   const activeTab: NavTab =
     typeof window !== 'undefined' && window.innerWidth < 768 ? mobileTab : desktopTab;
 
-  const setActiveTab = (tab: NavTab) => {
-    setDesktopTab(tab);
-    setMobileTab(tab);
-    if (tab === 'media' || tab === 'library' || tab === 'discover') {
-      setActiveSurah(null);
-      useHadithStore.getState().setActiveCollectionId(null);
-    } else if (tab === 'hadith') {
-      setActiveSurah(null);
-    } else if (tab === 'surahs' || tab === 'bookmarks') {
-      useHadithStore.getState().setActiveCollectionId(null);
-    }
-  };
-
   const { collections, activeCollectionId, fetchCollectionData, fetchBooksMetadata } = useHadithStore();
 
   useEffect(() => {
@@ -104,11 +91,11 @@ export const Sidebar = () => {
   return (
     <aside
       className={cn(
-        'w-full md:w-96 bg-white flex flex-col h-full',
+        'w-full md:w-80 bg-brand-background flex flex-col h-full',
         'md:border-r md:border-stone-200/70'
       )}
     >
-      {/* Clean Typographic Header */}
+      {/* Mobile Header (desktop uses the top navigation bar) */}
       <button
         type="button"
         onClick={() => {
@@ -117,44 +104,17 @@ export const Sidebar = () => {
           setDesktopTab('discover');
           setMobileTab('discover');
         }}
-        className="w-full px-6 py-4 md:py-5 border-b border-stone-100 flex items-center gap-3 hover:opacity-80 transition-opacity text-left focus:outline-none"
+        className="md:hidden w-full px-6 py-4 border-b border-stone-200/70 flex items-center gap-3 hover:opacity-85 transition-opacity text-left focus:outline-none"
       >
-        <span className="font-playfair text-2xl font-bold text-brand-accent tracking-tight">
-          TQ
-        </span>
-        <span className="h-4 w-px bg-stone-200" aria-hidden="true" />
+        <div className="w-9 h-9 rounded-xl overflow-hidden shadow-sm ring-1 ring-stone-200/80 shrink-0">
+          <img
+            src="/assets/aistudio/file_000000003b948210b0d793f33701051a_154fd145.png"
+            alt="Tafseel-al-Qur'an icon"
+            className="w-full h-full object-cover scale-[1.04]"
+          />
+        </div>
         <h1 className="font-playfair text-xl font-bold text-stone-900">Tafseel-al-Qur'an</h1>
       </button>
-
-      {/* Desktop Underline Navigation Tabs (hidden on mobile where BottomNav serves as the lower dashboard) */}
-      <div className="hidden md:flex px-6 border-b border-stone-100 items-center justify-between gap-1 overflow-x-auto no-scrollbar">
-        {[
-          { id: 'surahs', label: 'Surahs', icon: List },
-          { id: 'hadith', label: 'Hadith', icon: BookOpen },
-          { id: 'media', label: 'Media', icon: Video },
-          { id: 'library', label: 'Library', icon: Library },
-          { id: 'bookmarks', label: 'Saved', icon: Bookmark },
-        ].map((item) => {
-          const Icon = item.icon;
-          const isActive = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setActiveTab(item.id as NavTab)}
-              className={cn(
-                'py-3.5 px-2 flex items-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 border-b-2 transition-colors',
-                isActive
-                  ? 'border-brand-accent text-stone-900'
-                  : 'border-transparent text-stone-400 hover:text-stone-700'
-              )}
-            >
-              <Icon size={14} className={isActive ? 'text-brand-accent' : ''} />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
-      </div>
 
       {/* Minimal Underline Search */}
       {(activeTab === 'surahs' || activeTab === 'hadith' || activeTab === 'discover') && (
@@ -179,7 +139,7 @@ export const Sidebar = () => {
       <ScrollArea.Root className="flex-1 overflow-hidden">
         <ScrollArea.Viewport className="h-full w-full px-6 py-2 pb-[180px] md:pb-24">
           {activeTab === 'surahs' || activeTab === 'discover' ? (
-            <div className="divide-y divide-stone-100">
+            <div className="divide-y divide-stone-200/60">
               {filteredSurahs.map((surah) => {
                 const isSelected = activeSurah?.number === surah.number;
                 return (
@@ -189,7 +149,7 @@ export const Sidebar = () => {
                     onClick={() => handleSurahClick(surah)}
                     className={cn(
                       'w-full text-left py-3.5 px-2 -mx-2 rounded-lg transition-colors flex items-baseline gap-4 group',
-                      isSelected ? 'bg-brand-accent/[0.06]' : 'hover:bg-stone-50/70'
+                      isSelected ? 'bg-brand-accent/[0.06]' : 'hover:bg-stone-900/[0.03]'
                     )}
                   >
                     <span
@@ -235,7 +195,7 @@ export const Sidebar = () => {
                   <p className="pb-2 text-[11px] font-mono uppercase tracking-widest text-stone-400">
                     Classical Hadith Books
                   </p>
-                  <div className="divide-y divide-stone-100">
+                  <div className="divide-y divide-stone-200/60">
                     {classicHadithCollections.map((collection) => {
                       const isSelected = !activeSurah && activeCollectionId === collection.id;
                       return (
@@ -245,7 +205,7 @@ export const Sidebar = () => {
                           onClick={() => handleHadithCollectionClick(collection.id)}
                           className={cn(
                             'w-full text-left py-3.5 px-2 -mx-2 rounded-lg transition-colors flex items-center gap-3.5 group',
-                            isSelected ? 'bg-brand-accent/[0.06]' : 'hover:bg-stone-50/70'
+                            isSelected ? 'bg-brand-accent/[0.06]' : 'hover:bg-stone-900/[0.03]'
                           )}
                         >
                           <BookOpen
@@ -283,7 +243,7 @@ export const Sidebar = () => {
                   <p className="pb-2 text-[11px] font-mono uppercase tracking-widest text-brand-accent">
                     Encyclopedia & Explanations
                   </p>
-                  <div className="divide-y divide-stone-100">
+                  <div className="divide-y divide-stone-200/60">
                     {islamicContentHadith.map((collection) => {
                       const isSelected = !activeSurah && activeCollectionId === collection.id;
                       return (
@@ -293,7 +253,7 @@ export const Sidebar = () => {
                           onClick={() => handleHadithCollectionClick(collection.id)}
                           className={cn(
                             'w-full text-left py-3.5 px-2 -mx-2 rounded-lg transition-colors flex items-center gap-3.5 group',
-                            isSelected ? 'bg-brand-accent/[0.06]' : 'hover:bg-stone-50/70'
+                            isSelected ? 'bg-brand-accent/[0.06]' : 'hover:bg-stone-900/[0.03]'
                           )}
                         >
                           <BookOpen
@@ -337,7 +297,7 @@ export const Sidebar = () => {
                       'w-full text-left py-3.5 px-2 -mx-2 rounded-lg transition-colors flex items-center gap-3.5 group',
                       !activeSurah && activeCollectionId === hadithPdfCollection.id
                         ? 'bg-brand-accent/[0.06]'
-                        : 'hover:bg-stone-50/70'
+                        : 'hover:bg-stone-900/[0.03]'
                     )}
                   >
                     <FileText
@@ -369,7 +329,7 @@ export const Sidebar = () => {
               )}
             </div>
           ) : activeTab === 'bookmarks' ? (
-            <div className="divide-y divide-stone-100">
+            <div className="divide-y divide-stone-200/60">
               {bookmarks.length === 0 ? (
                 <div className="text-center py-12 text-stone-400">
                   <div className="flex flex-col items-center gap-4">
@@ -389,7 +349,7 @@ export const Sidebar = () => {
                         useAudioStore.getState().setCurrentAyah(bookmark.numberInSurah);
                       }
                     }}
-                    className="w-full text-left py-4 px-2 -mx-2 rounded-lg hover:bg-stone-50/70 transition-colors group"
+                    className="w-full text-left py-4 px-2 -mx-2 rounded-lg hover:bg-stone-900/[0.03] transition-colors group"
                   >
                     <div className="flex items-center justify-between mb-1.5">
                       <span className="text-xs font-mono text-brand-accent uppercase tracking-wider">

@@ -7,6 +7,7 @@ interface AppState {
   surahsList: Surah[];
   activeSurah: Surah | null;
   activeAyahs: MergedAyah[];
+  targetAyahNumber: number | null;
   isLoading: boolean;
   mobileTab: NavTab;
   desktopTab: NavTab;
@@ -16,6 +17,7 @@ interface AppState {
   setSurahsList: (list: Surah[]) => void;
   setActiveSurah: (surah: Surah | null) => void;
   setActiveAyahs: (ayahs: MergedAyah[]) => void;
+  setTargetAyahNumber: (ayah: number | null) => void;
   setIsLoading: (loading: boolean) => void;
   setMobileTab: (tab: NavTab) => void;
   setDesktopTab: (tab: NavTab) => void;
@@ -28,6 +30,7 @@ export const useAppStore = create<AppState>((set) => ({
   surahsList: [],
   activeSurah: null,
   activeAyahs: [],
+  targetAyahNumber: null,
   isLoading: false,
   mobileTab: 'discover',
   desktopTab: 'discover',
@@ -37,6 +40,7 @@ export const useAppStore = create<AppState>((set) => ({
   setSurahsList: (list) => set({ surahsList: list }),
   setActiveSurah: (surah) => set({ activeSurah: surah }),
   setActiveAyahs: (ayahs) => set({ activeAyahs: ayahs }),
+  setTargetAyahNumber: (ayah) => set({ targetAyahNumber: ayah }),
   setIsLoading: (loading) => set({ isLoading: loading }),
   setMobileTab: (tab) => set({ mobileTab: tab }),
   setDesktopTab: (tab) => set({ desktopTab: tab }),

@@ -3,8 +3,11 @@
 import React, { useEffect, useState } from 'react';
 import { useHadithStore } from '@/stores/useHadithStore';
 import { useAppStore } from '@/stores/useAppStore';
+import { useBookmarkStore } from '@/stores/useBookmarkStore';
+import { pushBackOverlay, dismissBackOverlay, clearOverlayEntryWithoutBack } from '@/lib/useBackNavigation';
 import {
   ArrowLeft,
+  Bookmark,
   Search,
   Loader2,
   Globe,
@@ -59,7 +62,8 @@ export const HadithView = () => {
     fetchCollectionData,
     loadMore,
   } = useHadithStore();
-  const { setMobileTab } = useAppStore();
+  const { setMobileTab, desktopTab, mobileTab, activeSurah } = useAppStore();
+  const { isItemSaved, toggleSavedItem, saveItem, removeSavedItem } = useBookmarkStore();
 
   const [sourceTab, setSourceTab] = useState<'hadeethenc' | 'books' | 'risala' | 'islamhouse' | 'pdfs'>(
     activeCollectionId === 'hadith-pdfs'
@@ -261,10 +265,72 @@ export const HadithView = () => {
     }
   }, [searchQuery, selectedChapter, selectedStatus, pageSize, activeCollectionId, sourceTab, fetchCollectionData]);
 
+  useEffect(() => {
+    if (!ihDetailModal) {
+      clearOverlayEntryWithoutBack('hadith-ih-modal');
+      return;
+    }
+    const currentTab =
+      typeof window !== 'undefined' && window.innerWidth < 768 ? mobileTab : desktopTab;
+    pushBackOverlay(
+      'hadith-ih-modal',
+      () => setIhDetailModal(null),
+      {
+        tab: currentTab,
+        surahNumber: activeSurah?.number ?? null,
+        collectionId: activeCollectionId ?? null,
+      }
+    );
+    return () => clearOverlayEntryWithoutBack('hadith-ih-modal');
+  }, [ihDetailModal, activeCollectionId, activeSurah?.number, desktopTab, mobileTab]);
+
   const handleOpenIhItem = async (item: IslamHouseItem) => {
     setIhDetailModal(item);
     const full = await fetchIslamHouseItemDetails(item.id, encLang === 'ar' ? 'ar' : 'en');
     if (full) setIhDetailModal(full);
+  };
+
+  const handleCloseIhModal = () => {
+    setIhDetailModal(null);
+    dismissBackOverlay('hadith-ih-modal');
+  };
+
+  const handleToggleSaveHadeethEnc = async (item: HadeethEncListItem) => {
+    const saveId = `hadeethenc-${encLang}-${item.id}`;
+    if (isItemSaved(saveId)) {
+      removeSavedItem(saveId);
+      return;
+    }
+    const cacheKey = `${encLang}-${item.id}`;
+    let detail = expandedDetails[cacheKey];
+    if (!detail) {
+      detail = (await fetchHadeethEncOne(item.id, encLang)) || undefined;
+      if (detail) {
+        setExpandedDetails((prev) => ({ ...prev, [cacheKey]: detail }));
+      }
+    }
+    const notesParts: string[] = [];
+    if (detail?.explanation) notesParts.push(detail.explanation);
+    if (detail?.hints && detail.hints.length > 0) {
+      notesParts.push('Benefits:\n• ' + detail.hints.join('\n• '));
+    }
+    saveItem({
+      id: saveId,
+      kind: 'hadith',
+      sourceLabel: `Hadith · HadeethEnc (${encLang.toUpperCase()}) · #${item.id}`,
+      title: item.title,
+      bodyText: detail?.hadeeth || item.title,
+      extraNotes: notesParts.length > 0 ? notesParts.join('\n\n') : undefined,
+      referenceText: detail
+        ? [detail.grade, detail.attribution, detail.reference].filter(Boolean).join(' · ')
+        : undefined,
+      navPayload: {
+        tab: 'hadith',
+        hadithCollectionId: 'hadeethenc',
+        itemId: item.id,
+        language: encLang,
+      },
+    });
   };
 
   const handleTogglePdfItem = async (id: number, lang: string) => {
@@ -398,7 +464,7 @@ export const HadithView = () => {
                   }
                 }}
                 aria-label="Back to Hadith collections"
-                className="p-2 -ml-2 text-stone-600 hover:text-stone-900 transition-colors focus:outline-none shrink-0"
+                className="md:hidden p-2 -ml-2 text-stone-600 hover:text-stone-900 transition-colors focus:outline-none shrink-0"
               >
                 <ArrowLeft size={20} />
               </button>
@@ -577,7 +643,7 @@ export const HadithView = () => {
               </div>
             ) : activeHadithData ? (
               <div>
-                <div className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs font-mono text-stone-400 border-b border-stone-100">
+                <div className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs font-mono text-stone-400 border-b border-stone-200/70">
                   <span>
                     Showing {activeHadithData.data.length} of{' '}
                     {activeHadithData.total.toLocaleString()} Hadiths
@@ -591,9 +657,12 @@ export const HadithView = () => {
                   {activeHadithData.data.length === 0 ? (
                     <p className="text-center text-stone-500 py-12">No hadiths found.</p>
                   ) : (
-                    activeHadithData.data.map((hadith) => (
+                    activeHadithData.data.map((hadith) => {
+                      const saveId = `hadith-${activeCollectionId}-${hadith.id}`;
+                      const saved = isItemSaved(saveId);
+                      return (
                       <article key={hadith.id} className="py-8 space-y-4">
-                        {/* Unboxed Metadata Line */}
+                        {/* Unboxed Metadata Line + Save */}
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-stone-500">
                           <div className="flex items-center gap-2">
                             <span className="font-semibold text-stone-800 uppercase tracking-wider">
@@ -618,14 +687,46 @@ export const HadithView = () => {
                               </>
                             )}
                           </div>
-                          {hadith.chapter && (
-                            <span
-                              className="text-stone-400 truncate max-w-[260px]"
-                              title={hadith.chapter.chapterEnglish}
+                          <div className="flex items-center gap-3">
+                            {hadith.chapter && (
+                              <span
+                                className="text-stone-400 truncate max-w-[200px] sm:max-w-[260px]"
+                                title={hadith.chapter.chapterEnglish}
+                              >
+                                {hadith.chapter.chapterEnglish}
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                toggleSavedItem({
+                                  id: saveId,
+                                  kind: 'hadith',
+                                  sourceLabel: `Hadith · ${collectionName} · #${hadith.hadithNumber}`,
+                                  title: `${collectionName} · Hadith #${hadith.hadithNumber}`,
+                                  subtitle: hadith.englishNarrator,
+                                  bodyText: hadith.hadithEnglish,
+                                  arabicText: hadith.hadithArabic,
+                                  extraNotes: hadith.hadithUrdu,
+                                  referenceText: [hadith.status, hadith.chapter?.chapterEnglish]
+                                    .filter(Boolean)
+                                    .join(' · '),
+                                  navPayload: {
+                                    tab: 'hadith',
+                                    hadithCollectionId: activeCollectionId || undefined,
+                                    itemId: hadith.id,
+                                  },
+                                })
+                              }
+                              aria-label={saved ? 'Remove saved hadith' : 'Save hadith'}
+                              className={cn(
+                                'p-1 transition-colors',
+                                saved ? 'text-red-500' : 'text-stone-400 hover:text-brand-accent'
+                              )}
                             >
-                              {hadith.chapter.chapterEnglish}
-                            </span>
-                          )}
+                              <Bookmark size={16} fill={saved ? 'currentColor' : 'none'} />
+                            </button>
+                          </div>
                         </div>
 
                         {hadith.englishNarrator && (
@@ -653,7 +754,8 @@ export const HadithView = () => {
                           </p>
                         )}
                       </article>
-                    ))
+                      );
+                    })
                   )}
                 </div>
 
@@ -783,26 +885,41 @@ export const HadithView = () => {
                     const isOpen = openDetailId === item.id;
                     const detail = expandedDetails[`${encLang}-${item.id}`];
                     const isLoadingThis = loadingDetailId === item.id;
+                    const saved = isItemSaved(`hadeethenc-${encLang}-${item.id}`);
 
                     return (
                       <article key={item.id} className="py-7">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleEncDetail(item.id)}
-                          className="w-full text-left flex items-start justify-between gap-4 group"
-                        >
-                          <div>
-                            <p className="font-mono text-xs text-stone-400 uppercase tracking-wider mb-1.5">
-                              Hadith #{item.id}
-                            </p>
-                            <h3 className="font-playfair text-lg md:text-xl font-bold text-stone-900 group-hover:text-brand-accent transition-colors">
-                              {item.title}
-                            </h3>
-                          </div>
-                          <span className="text-stone-400 group-hover:text-stone-900 pt-1 shrink-0 transition-colors">
-                            {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                          </span>
-                        </button>
+                        <div className="flex items-start justify-between gap-3">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleEncDetail(item.id)}
+                            className="flex-1 text-left flex items-start justify-between gap-4 group min-w-0"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-mono text-xs text-stone-400 uppercase tracking-wider mb-1.5">
+                                Hadith #{item.id}
+                              </p>
+                              <h3 className="font-playfair text-lg md:text-xl font-bold text-stone-900 group-hover:text-brand-accent transition-colors">
+                                {item.title}
+                              </h3>
+                            </div>
+                            <span className="text-stone-400 group-hover:text-stone-900 pt-1 shrink-0 transition-colors">
+                              {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleToggleSaveHadeethEnc(item)}
+                            aria-label={saved ? 'Remove saved hadith' : 'Save hadith'}
+                            className={cn(
+                              'p-1.5 pt-1 transition-colors shrink-0',
+                              saved ? 'text-red-500' : 'text-stone-400 hover:text-brand-accent'
+                            )}
+                          >
+                            <Bookmark size={16} fill={saved ? 'currentColor' : 'none'} />
+                          </button>
+                        </div>
 
                         {isOpen && (
                           <div className="mt-5 pt-5 border-t border-stone-200/60 space-y-5 max-w-3xl">
@@ -817,7 +934,7 @@ export const HadithView = () => {
                                   {detail.hadeeth}
                                 </p>
                                 {detail.explanation && (
-                                  <div className="pt-4 border-t border-stone-100 space-y-2">
+                                  <div className="pt-4 border-t border-stone-200/70 space-y-2">
                                     <p className="text-xs font-mono text-brand-accent uppercase tracking-wider">
                                       Scholarly Explanation
                                     </p>
@@ -827,7 +944,7 @@ export const HadithView = () => {
                                   </div>
                                 )}
                                 {detail.hints && detail.hints.length > 0 && (
-                                  <div className="pt-4 border-t border-stone-100 space-y-2">
+                                  <div className="pt-4 border-t border-stone-200/70 space-y-2">
                                     <p className="text-xs font-mono text-stone-500 uppercase tracking-wider">
                                       Benefits & Lessons
                                     </p>
@@ -839,11 +956,11 @@ export const HadithView = () => {
                                   </div>
                                 )}
                                 {detail.words_meanings && detail.words_meanings.length > 0 && (
-                                  <div className="pt-4 border-t border-stone-100 space-y-2">
+                                  <div className="pt-4 border-t border-stone-200/70 space-y-2">
                                     <p className="text-xs font-mono text-stone-500 uppercase tracking-wider">
                                       Vocabulary & Meanings
                                     </p>
-                                    <dl className="divide-y divide-stone-100">
+                                    <dl className="divide-y divide-stone-200/60">
                                       {detail.words_meanings.map((wm, idx) => (
                                         <div key={idx} className="py-2 text-xs flex flex-col sm:flex-row sm:gap-3">
                                           <dt className="font-semibold text-stone-900 shrink-0">
@@ -855,7 +972,7 @@ export const HadithView = () => {
                                     </dl>
                                   </div>
                                 )}
-                                <p className="pt-3 border-t border-stone-100 text-xs font-mono text-stone-500">
+                                <p className="pt-3 border-t border-stone-200/70 text-xs font-mono text-stone-500">
                                   {[detail.grade, detail.attribution, detail.reference]
                                     .filter(Boolean)
                                     .join(' · ')}
@@ -967,24 +1084,55 @@ export const HadithView = () => {
             ) : (
               <>
                 <div className="divide-y divide-stone-200/70">
-                  {risalaHadiths.map((h) => (
-                    <article key={h.id} className="py-8 space-y-3 max-w-3xl">
-                      <p className="font-mono text-xs text-stone-400 uppercase tracking-wider">
-                        Risalat Al-Haramain · #{h.id}
-                      </p>
-                      <h3 className="font-playfair text-xl font-bold text-stone-900">
-                        {h.hadeeth_title}
-                      </h3>
-                      {h.hadeeth_text && h.hadeeth_text !== h.hadeeth_title && (
-                        <p className="text-stone-700 text-base leading-relaxed">{h.hadeeth_text}</p>
-                      )}
-                      {h.explanation && (
-                        <p className="text-stone-600 text-sm pt-4 border-t border-stone-100 leading-relaxed">
-                          {h.explanation}
-                        </p>
-                      )}
-                    </article>
-                  ))}
+                  {risalaHadiths.map((h) => {
+                    const saveId = `risala-hadith-${h.id}`;
+                    const saved = isItemSaved(saveId);
+                    return (
+                      <article key={h.id} className="py-8 space-y-3 max-w-3xl">
+                        <div className="flex items-center justify-between gap-3">
+                          <p className="font-mono text-xs text-stone-400 uppercase tracking-wider">
+                            Risalat Al-Haramain · #{h.id}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              toggleSavedItem({
+                                id: saveId,
+                                kind: 'hadith',
+                                sourceLabel: `Hadith · Risalat Al-Haramain · #${h.id}`,
+                                title: h.hadeeth_title,
+                                bodyText: h.hadeeth_text || h.hadeeth_title,
+                                extraNotes: h.explanation,
+                                navPayload: {
+                                  tab: 'hadith',
+                                  hadithCollectionId: 'risala-hadith',
+                                  itemId: h.id,
+                                },
+                              })
+                            }
+                            aria-label={saved ? 'Remove saved hadith' : 'Save hadith'}
+                            className={cn(
+                              'p-1 transition-colors',
+                              saved ? 'text-red-500' : 'text-stone-400 hover:text-brand-accent'
+                            )}
+                          >
+                            <Bookmark size={16} fill={saved ? 'currentColor' : 'none'} />
+                          </button>
+                        </div>
+                        <h3 className="font-playfair text-xl font-bold text-stone-900">
+                          {h.hadeeth_title}
+                        </h3>
+                        {h.hadeeth_text && h.hadeeth_text !== h.hadeeth_title && (
+                          <p className="text-stone-700 text-base leading-relaxed">{h.hadeeth_text}</p>
+                        )}
+                        {h.explanation && (
+                          <p className="text-stone-600 text-sm pt-4 border-t border-stone-200/70 leading-relaxed">
+                            {h.explanation}
+                          </p>
+                        )}
+                      </article>
+                    );
+                  })}
                 </div>
 
                 {risalaLastPage > 1 && (
@@ -1330,13 +1478,13 @@ export const HadithView = () => {
       {ihDetailModal && (
         <div
           className="fixed inset-0 z-[90] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setIhDetailModal(null)}
+          onClick={handleCloseIhModal}
         >
           <div
-            className="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 md:p-8 shadow-2xl space-y-5"
+            className="bg-brand-background rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 md:p-8 shadow-2xl border border-stone-200 space-y-5"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-4 border-b border-stone-100 pb-4">
+            <div className="flex items-start justify-between gap-4 border-b border-stone-200/80 pb-4">
               <div>
                 <p className="text-xs font-mono uppercase tracking-widest text-brand-accent mb-1">
                   {ihDetailModal.type} · IslamHouse Sunnah
@@ -1345,14 +1493,46 @@ export const HadithView = () => {
                   {ihDetailModal.title}
                 </h2>
               </div>
-              <button
-                type="button"
-                onClick={() => setIhDetailModal(null)}
-                aria-label="Close"
-                className="p-2 text-stone-400 hover:text-stone-900 shrink-0"
-              >
-                <X size={20} />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    toggleSavedItem({
+                      id: `ih-sunnah-${ihDetailModal.id}`,
+                      kind: 'hadith',
+                      sourceLabel: `Hadith · IslamHouse Sunnah`,
+                      title: ihDetailModal.title,
+                      bodyText: ihDetailModal.full_description || ihDetailModal.description,
+                      navPayload: {
+                        tab: 'hadith',
+                        hadithCollectionId: 'islamhouse-sunnah',
+                        itemId: ihDetailModal.id,
+                        attachments: ihDetailModal.attachments,
+                      },
+                    })
+                  }
+                  aria-label="Save Sunnah item"
+                  className={cn(
+                    'p-2 transition-colors',
+                    isItemSaved(`ih-sunnah-${ihDetailModal.id}`)
+                      ? 'text-red-500'
+                      : 'text-stone-400 hover:text-brand-accent'
+                  )}
+                >
+                  <Bookmark
+                    size={18}
+                    fill={isItemSaved(`ih-sunnah-${ihDetailModal.id}`) ? 'currentColor' : 'none'}
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCloseIhModal}
+                  aria-label="Close"
+                  className="p-2 text-stone-400 hover:text-stone-900"
+                >
+                  <X size={20} />
+                </button>
+              </div>
             </div>
             {(ihDetailModal.full_description || ihDetailModal.description) && (
               <p className="text-sm md:text-base text-stone-700 leading-relaxed whitespace-pre-line">
@@ -1360,7 +1540,7 @@ export const HadithView = () => {
               </p>
             )}
             {ihDetailModal.attachments && ihDetailModal.attachments.length > 0 && (
-              <div className="pt-4 border-t border-stone-100 divide-y divide-stone-100">
+              <div className="pt-4 border-t border-stone-200/80 divide-y divide-stone-200/60">
                 {ihDetailModal.attachments.map((att, i) => (
                   <a
                     key={i}
