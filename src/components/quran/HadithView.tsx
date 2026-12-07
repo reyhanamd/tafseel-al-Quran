@@ -449,7 +449,7 @@ export const HadithView = () => {
     : pdfBooks;
 
   return (
-    <div className="flex-1 overflow-auto bg-brand-background relative h-full flex flex-col">
+    <div className="flex-1 overflow-y-auto bg-brand-background relative">
       {/* Lightweight Scrollable Header (keeps only minimal top info, no heavy upper dashboard bar) */}
       <div className="bg-brand-background border-b border-stone-200/70 px-6 pt-5 pb-3">
         <div className="max-w-4xl mx-auto">

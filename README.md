@@ -278,9 +278,13 @@ For content feedback, Islamic source verification, corrections, feature suggesti
 
 ---
 
-## License
+## License & Community
 
-This project is open source and licensed under the **Apache License 2.0** (`SPDX-License-Identifier: Apache-2.0`).
+This project is open source and licensed under the **[Apache License 2.0](LICENSE)** (`SPDX-License-Identifier: Apache-2.0`).
+
+- [Contributing Guide](CONTRIBUTING.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Security Policy](SECURITY.md)
 
 <p align="center">
   <em>© 2026 Tafseel-al-Qur'an · Built by Rehan Ahmad · Designed by Tahreem 🌻</em>

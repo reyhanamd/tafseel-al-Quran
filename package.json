@@ -1,7 +1,10 @@
 {
-  "name": "react-example",
+  "name": "tafseel-al-quran",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "Tafseel-al-Qur'an — Comprehensive Quran, Tafsir, Prophetic Hadith, Audio Recitations, Videos, Books, and Fatwas.",
+  "license": "Apache-2.0",
+  "author": "Rehan Ahmad <rehan515ahmad@gmail.com>",
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",

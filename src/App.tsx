@@ -1340,7 +1340,7 @@ export default function App() {
 
                   <div className="pt-6 border-t border-stone-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-stone-500">
                     <p>
-                      © 2026 Tafseel-al-Qur&apos;an · Open &amp; Ad-Free Islamic Knowledge
+                      © 2026 Tafseel-al-Qur&apos;an · Apache-2.0 License · Open &amp; Ad-Free Islamic Knowledge
                     </p>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <span>

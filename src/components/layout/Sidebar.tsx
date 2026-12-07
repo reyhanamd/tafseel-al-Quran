@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import * as ScrollArea from '@radix-ui/react-scroll-area';
-import { Search, Bookmark, BookOpen, FileText } from 'lucide-react';
+import { ArrowLeft, Search, Bookmark, BookOpen, FileText } from 'lucide-react';
 import { useAppStore, NavTab } from '@/stores/useAppStore';
 import { useAudioStore } from '@/stores/useAudioStore';
 import { useBookmarkStore } from '@/stores/useBookmarkStore';
@@ -95,49 +95,53 @@ export const Sidebar = () => {
         'md:border-r md:border-stone-200/70'
       )}
     >
-      {/* Mobile Header (desktop uses the top navigation bar) */}
-      <button
-        type="button"
-        onClick={() => {
-          setActiveSurah(null);
-          useHadithStore.getState().setActiveCollectionId(null);
-          setDesktopTab('discover');
-          setMobileTab('discover');
-        }}
-        className="md:hidden w-full px-6 py-4 border-b border-stone-200/70 flex items-center gap-3 hover:opacity-85 transition-opacity text-left focus:outline-none"
-      >
-        <div className="w-9 h-9 rounded-xl overflow-hidden shadow-sm ring-1 ring-stone-200/80 shrink-0">
-          <img
-            src="/assets/aistudio/file_000000003b948210b0d793f33701051a_154fd145.png"
-            alt="Tafseel-al-Qur'an icon"
-            className="w-full h-full object-cover scale-[1.04]"
-          />
-        </div>
-        <h1 className="font-playfair text-xl font-bold text-stone-900">Tafseel-al-Qur'an</h1>
-      </button>
-
-      {/* Minimal Underline Search */}
-      {(activeTab === 'surahs' || activeTab === 'hadith' || activeTab === 'discover') && (
-        <div className="px-6 pt-3 pb-1">
-          <div className="relative group border-b border-stone-200 focus-within:border-brand-accent transition-colors">
-            <Search
-              className="absolute left-0 top-1/2 -translate-y-1/2 text-stone-400 group-focus-within:text-brand-accent transition-colors"
-              size={16}
-            />
-            <input
-              type="text"
-              placeholder="Search by name or number..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-7 pr-2 py-2.5 bg-transparent border-none outline-none text-stone-900 placeholder:text-stone-400 text-sm"
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Open Hairline-Divided Lists */}
+      {/* Open Hairline-Divided Lists (Header & Search scroll smoothly upward like all other pages) */}
       <ScrollArea.Root className="flex-1 overflow-hidden">
-        <ScrollArea.Viewport className="h-full w-full px-6 py-2 pb-60 md:pb-40">
+        <ScrollArea.Viewport className="h-full w-full pb-60 md:pb-40">
+          {/* Clean Editorial Mobile Header matching other pages (Surahs, Media, Library, Saved) */}
+          <div className="md:hidden px-6 pt-5 pb-4 border-b border-stone-200/70">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveSurah(null);
+                useHadithStore.getState().setActiveCollectionId(null);
+                setDesktopTab('discover');
+                setMobileTab('discover');
+              }}
+              className="inline-flex items-center gap-2 text-xs font-medium text-stone-500 hover:text-brand-accent transition-colors mb-3 focus:outline-none"
+            >
+              <ArrowLeft size={15} />
+              <span>Back to Home</span>
+            </button>
+            <p className="font-amiri text-xl text-brand-accent mb-0.5">الحديث النبوي</p>
+            <h1 className="font-playfair text-2xl font-bold text-stone-900 tracking-tight">
+              Hadith &amp; Sunnah
+            </h1>
+            <p className="text-xs text-stone-500 mt-1">
+              Browse classical books, HadeethEnc &amp; PDF editions.
+            </p>
+          </div>
+
+          {/* Minimal Underline Search */}
+          {(activeTab === 'surahs' || activeTab === 'hadith' || activeTab === 'discover') && (
+            <div className="px-6 pt-4 pb-2">
+              <div className="relative group border-b border-stone-200 focus-within:border-brand-accent transition-colors">
+                <Search
+                  className="absolute left-0 top-1/2 -translate-y-1/2 text-stone-400 group-focus-within:text-brand-accent transition-colors"
+                  size={16}
+                />
+                <input
+                  type="text"
+                  placeholder="Search by name or number..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-7 pr-2 py-2.5 bg-transparent border-none outline-none text-stone-900 placeholder:text-stone-400 text-sm"
+                />
+              </div>
+            </div>
+          )}
+
+          <div className="px-6 py-2">
           {activeTab === 'surahs' || activeTab === 'discover' ? (
             <div className="divide-y divide-stone-200/60">
               {filteredSurahs.map((surah) => {
@@ -374,6 +378,7 @@ export const Sidebar = () => {
                 : 'Browsing Qur’an Tafseer, Books, Articles, and Fatwas in the main view.'}
             </p>
           )}
+          </div>
         </ScrollArea.Viewport>
         <ScrollArea.Scrollbar
           className="flex select-none touch-none p-0.5 bg-stone-100 transition-colors duration-[160ms] ease-out hover:bg-stone-200 data-[orientation=vertical]:w-1.5 data-[orientation=horizontal]:flex-col data-[orientation=horizontal]:h-1.5"

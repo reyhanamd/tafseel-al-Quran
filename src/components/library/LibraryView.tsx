@@ -206,7 +206,7 @@ export const LibraryView = () => {
     : ihItems;
 
   return (
-    <div className="flex-1 overflow-auto bg-brand-background relative h-full flex flex-col">
+    <div className="flex-1 overflow-y-auto bg-brand-background relative">
       {/* Compact Scrollable Header (scrolls naturally with content, keeps full reading viewport) */}
       <div className="bg-brand-background border-b border-stone-200/70 px-5 sm:px-6 pt-3 pb-1">
         <div className="max-w-5xl mx-auto">
