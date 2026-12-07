@@ -39,6 +39,27 @@ import { motion, AnimatePresence } from "motion/react";
 
 const APP_ICON_URL = "/assets/aistudio/file_000000003b948210b0d793f33701051a_154fd145.png";
 
+function buildRouteUrl(
+  tab: NavTab,
+  surahNumber: number | null,
+  collectionId: string | null
+): string {
+  const basePath = typeof window !== "undefined" ? window.location.pathname : "/";
+  if (surahNumber) {
+    return `${basePath}?surah=${surahNumber}`;
+  }
+  if (collectionId) {
+    return `${basePath}?hadith=${encodeURIComponent(collectionId)}`;
+  }
+  if (tab === "bookmarks") {
+    return `${basePath}?section=saved`;
+  }
+  if (tab !== "discover") {
+    return `${basePath}?section=${encodeURIComponent(tab)}`;
+  }
+  return basePath;
+}
+
 const MOTIVATIONAL_QUOTES = [
   {
     text: "Verily, in the remembrance of Allah do hearts find rest.",
@@ -172,6 +193,7 @@ export default function App() {
   }, [quranEditions.length, setQuranEditions]);
 
   const historyInitializedRef = React.useRef(false);
+  const replaceNextRoutePushRef = React.useRef(false);
   const isRestoringPopStateRef = React.useRef(false);
   const lastRouteKeyRef = React.useRef("");
   const homeScrollRef = React.useRef<HTMLDivElement | null>(null);
@@ -181,9 +203,135 @@ export default function App() {
     typeof window !== "undefined" && window.innerWidth < 768 ? mobileTab : desktopTab;
   const routeKey = `${effectiveTab}|${activeSurah?.number ?? ""}|${activeCollectionId ?? ""}`;
 
+  // Bootstrap route directly from URL query parameters (?surah=18, ?hadith=sahih-bukhari, ?section=media) for shareable links & Google Sitelinks
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const surahParam = params.get("surah");
+    const hadithParam = params.get("hadith");
+    const sectionParam = params.get("section");
+
+    if (surahParam) {
+      const parsed = Number(surahParam);
+      if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 114) {
+        replaceNextRoutePushRef.current = true;
+        setIsLoading(true);
+        fetchSurahsList()
+          .then((list) => {
+            setSurahsList(list);
+            const target = list.find((s) => s.number === parsed);
+            if (target) {
+              useHadithStore.getState().setActiveCollectionId(null);
+              setDesktopTab("surahs");
+              setMobileTab("surahs");
+              setActiveSurah(target);
+              return fetchSurahAyahs(target.number, quranTranslationKey).then(setActiveAyahs);
+            }
+          })
+          .catch(() => {})
+          .finally(() => setIsLoading(false));
+        return;
+      }
+    }
+
+    if (hadithParam) {
+      replaceNextRoutePushRef.current = true;
+      setActiveSurah(null);
+      setDesktopTab("hadith");
+      setMobileTab("hadith");
+      useHadithStore.getState().fetchCollectionData(hadithParam);
+      return;
+    }
+
+    if (sectionParam) {
+      const normalized = sectionParam === "saved" ? "bookmarks" : sectionParam;
+      const validTabs: NavTab[] = ["discover", "surahs", "hadith", "media", "library", "bookmarks"];
+      if (validTabs.includes(normalized as NavTab)) {
+        replaceNextRoutePushRef.current = true;
+        const targetTab = normalized as NavTab;
+        setActiveSurah(null);
+        setDesktopTab(targetTab);
+        setMobileTab(targetTab);
+        if (targetTab !== "hadith") {
+          useHadithStore.getState().setActiveCollectionId(null);
+        }
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Dynamic SEO title, meta description, OpenGraph/Twitter tags & canonical URL synchronization
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    let pageTitle = "Tafseel-al-Qur'an – Qur'an, Tafsir & Hadith Archive";
+    let pageDescription =
+      "Read 114 Qur'an Surahs with Tafsir & audio, 40,465+ Hadiths (Bukhari, Muslim, HadeethEnc), reciters, lectures & Islamic PDFs free on Tafseel-al-Qur'an.";
+
+    if (activeSurah) {
+      pageTitle = `Surah ${activeSurah.englishName} (${activeSurah.number}) – Tafseel-al-Qur'an`;
+      pageDescription = `Read Surah ${activeSurah.englishName} (${activeSurah.englishNameTranslation}, ${activeSurah.numberOfAyahs} verses) in Arabic with multilingual Tafsir footnotes and verse-by-verse recitation on Tafseel-al-Qur'an.`;
+    } else if (activeCollectionId) {
+      const coll = useHadithStore
+        .getState()
+        .collections.find((c) => c.id === activeCollectionId);
+      const collName = coll?.name || "Hadith Collection";
+      pageTitle = `${collName} – Tafseel-al-Qur'an`;
+      pageDescription = `Explore ${collName}${coll?.hadithsCount ? ` (${coll.hadithsCount.toLocaleString()} Hadiths)` : ""} with Arabic text, chapter filters, scholarly explanations & search on Tafseel-al-Qur'an.`;
+    } else if (effectiveTab === "surahs") {
+      pageTitle = "All 114 Qur'an Surahs & PDFs – Tafseel-al-Qur'an";
+      pageDescription =
+        "Browse all 114 Surahs (6,236 verses) of the Noble Qur'an with Uthmani script, Al-Mukhtasar Tafsir, audio recitations, and 38+ full Mushaf PDF editions.";
+    } else if (effectiveTab === "hadith") {
+      pageTitle = "Hadith & Sunnah Collections – Tafseel-al-Qur'an";
+      pageDescription =
+        "Search 40,465+ canonical Hadiths from Bukhari, Muslim, Tirmidhi, Abu Dawood, Ibn Majah, Nasa'i, Mishkat, plus HadeethEnc Encyclopedia & Sunnah PDFs.";
+    } else if (effectiveTab === "media") {
+      pageTitle = "Qur'an Reciters, Audio & Video Media – Tafseel-al-Qur'an";
+      pageDescription =
+        "Listen to whole Qur'an reciters, children's teaching recitations, multilingual MP3 audio lectures, and educational Islamic video programs on Tafseel-al-Qur'an.";
+    } else if (effectiveTab === "library") {
+      pageTitle = "Islamic Library, Books, Fatwas & Tafseer – Tafseel-al-Qur'an";
+      pageDescription =
+        "Read authentic Islamic books, Risalat Al-Haramain Qur'an Tafseer, articles, fatwas, and Friday Khutbahs inside an in-page PDF reader on Tafseel-al-Qur'an.";
+    } else if (effectiveTab === "bookmarks") {
+      pageTitle = "Saved Archive – Tafseel-al-Qur'an";
+      pageDescription =
+        "Access your saved Qur'an verses with Tafsir footnotes, Hadiths, Islamic PDF books, audio lectures, and videos anytime on Tafseel-al-Qur'an.";
+    }
+
+    document.title = pageTitle;
+
+    const currentUrl =
+      window.location.origin +
+      buildRouteUrl(effectiveTab, activeSurah?.number ?? null, activeCollectionId);
+    const setMetaContent = (selector: string, content: string) => {
+      const el = document.querySelector<HTMLMetaElement>(selector);
+      if (el) el.content = content;
+    };
+
+    setMetaContent('meta[name="description"]', pageDescription);
+    setMetaContent('meta[property="og:title"]', pageTitle);
+    setMetaContent('meta[property="og:description"]', pageDescription);
+    setMetaContent('meta[property="og:url"]', currentUrl);
+    setMetaContent('meta[name="twitter:title"]', pageTitle);
+    setMetaContent('meta[name="twitter:description"]', pageDescription);
+
+    const canonicalEl = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (canonicalEl) {
+      canonicalEl.href = currentUrl;
+    }
+  }, [effectiveTab, activeSurah, activeCollectionId]);
+
   // Sync route state to browser history so Android / iOS / browser Back steps back 1 screen instead of closing app
   React.useEffect(() => {
     if (typeof window === "undefined") return;
+
+    const nextUrl = buildRouteUrl(
+      effectiveTab,
+      activeSurah?.number ?? null,
+      activeCollectionId
+    );
 
     if (!historyInitializedRef.current) {
       historyInitializedRef.current = true;
@@ -191,7 +339,25 @@ export default function App() {
       try {
         window.history.replaceState(
           getCurrentSnapshot(effectiveTab, activeSurah?.number ?? null, activeCollectionId),
-          ""
+          "",
+          window.location.search && replaceNextRoutePushRef.current
+            ? window.location.pathname + window.location.search
+            : nextUrl
+        );
+      } catch {
+        // ignore history error
+      }
+      return;
+    }
+
+    if (replaceNextRoutePushRef.current) {
+      replaceNextRoutePushRef.current = false;
+      lastRouteKeyRef.current = routeKey;
+      try {
+        window.history.replaceState(
+          getCurrentSnapshot(effectiveTab, activeSurah?.number ?? null, activeCollectionId),
+          "",
+          nextUrl
         );
       } catch {
         // ignore history error
@@ -213,7 +379,8 @@ export default function App() {
     try {
       window.history.pushState(
         getCurrentSnapshot(effectiveTab, activeSurah?.number ?? null, activeCollectionId),
-        ""
+        "",
+        nextUrl
       );
     } catch {
       // ignore history error
@@ -1240,49 +1407,67 @@ export default function App() {
                       <h3 className="font-playfair text-base font-bold text-stone-900">
                         Explore
                       </h3>
-                      <nav className="flex flex-col items-start gap-2 text-sm text-stone-600">
-                        <button
-                          type="button"
-                          onClick={openSurahsPage}
+                      <nav aria-label="Footer Sections" className="flex flex-col items-start gap-2 text-sm text-stone-600">
+                        <a
+                          href="/?section=surahs"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            openSurahsPage();
+                          }}
                           className="py-1 hover:text-brand-accent transition-colors text-left"
                         >
                           All 114 Surahs
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openHadithCollection("sahih-bukhari")}
+                        </a>
+                        <a
+                          href="/?hadith=sahih-bukhari"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            openHadithCollection("sahih-bukhari");
+                          }}
                           className="py-1 hover:text-brand-accent transition-colors text-left"
                         >
                           Classical Hadith Books
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openHadithCollection("hadeethenc")}
+                        </a>
+                        <a
+                          href="/?hadith=hadeethenc"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            openHadithCollection("hadeethenc");
+                          }}
                           className="py-1 hover:text-brand-accent transition-colors text-left"
                         >
                           Hadith Encyclopedia
-                        </button>
-                        <button
-                          type="button"
-                          onClick={openMediaTab}
+                        </a>
+                        <a
+                          href="/?section=media"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            openMediaTab();
+                          }}
                           className="py-1 hover:text-brand-accent transition-colors text-left"
                         >
                           Audio &amp; Video Media
-                        </button>
-                        <button
-                          type="button"
-                          onClick={openLibraryTab}
+                        </a>
+                        <a
+                          href="/?section=library"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            openLibraryTab();
+                          }}
                           className="py-1 hover:text-brand-accent transition-colors text-left"
                         >
                           Islamic Library &amp; PDFs
-                        </button>
-                        <button
-                          type="button"
-                          onClick={openSavedTab}
+                        </a>
+                        <a
+                          href="/?section=saved"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            openSavedTab();
+                          }}
                           className="py-1 hover:text-brand-accent transition-colors text-left"
                         >
                           Saved Archive
-                        </button>
+                        </a>
                       </nav>
                     </div>
 

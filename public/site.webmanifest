@@ -1,0 +1,17 @@
+{
+  "name": "Tafseel-al-Qur'an",
+  "short_name": "Tafseel-al-Qur'an",
+  "description": "Read all 114 Qur'an Surahs with Tafsir footnotes and audio, explore 40,465+ Hadiths, lectures, and Islamic PDFs free on Tafseel-al-Qur'an.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FDFBF7",
+  "theme_color": "#FDFBF7",
+  "icons": [
+    {
+      "src": "/assets/aistudio/file_000000003b948210b0d793f33701051a_154fd145.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -6,6 +6,7 @@
     A serene, ad-free Islamic knowledge web application uniting the complete <strong>Holy Qur'an</strong>, multilingual <strong>Tafsir &amp; footnotes</strong>, <strong>40,465+ Prophetic Hadiths</strong> across classical &amp; encyclopedia sources, <strong>Qur'an reciters</strong>, <strong>lectures &amp; video programs</strong>, <strong>in-page PDF reading</strong>, and a universal <strong>Saved Archive</strong>.
   </p>
   <p>
+    <strong>Live App:</strong> <a href="https://tafseel-al-quran.vercel.app">https://tafseel-al-quran.vercel.app</a><br />
     Built &amp; Engineered by <strong>Rehan Ahmad</strong> · Designed by <strong>Tahreem 🌻</strong><br />
     Contact &amp; Content: <a href="mailto:rehan515ahmad@gmail.com">rehan515ahmad@gmail.com</a> · GitHub: <a href="https://github.com/reyhanamd">@reyhanamd</a>
   </p>
@@ -267,6 +268,7 @@ npm run preview
 
 | Role | Details |
 | :--- | :--- |
+| **Live Website** | [`https://tafseel-al-quran.vercel.app`](https://tafseel-al-quran.vercel.app) |
 | **Curated, Built & Engineered by** | **Rehan Ahmad** |
 | **Designed by** | **Tahreem 🌻** |
 | **GitHub** | [`https://github.com/reyhanamd`](https://github.com/reyhanamd) (`@reyhanamd`) |

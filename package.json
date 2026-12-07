@@ -5,6 +5,7 @@
   "description": "Tafseel-al-Qur'an — Comprehensive Quran, Tafsir, Prophetic Hadith, Audio Recitations, Videos, Books, and Fatwas.",
   "license": "Apache-2.0",
   "author": "Rehan Ahmad <rehan515ahmad@gmail.com>",
+  "homepage": "https://tafseel-al-quran.vercel.app",
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
