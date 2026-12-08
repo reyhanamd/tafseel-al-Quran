@@ -14,9 +14,11 @@ import { MediaView } from "@/components/media/MediaView";
 import { LibraryView } from "@/components/library/LibraryView";
 import { PlayerBar } from "@/components/layout/PlayerBar";
 import { BottomNav } from "@/components/layout/BottomNav";
+import { GlobalLanguagePicker } from "@/components/layout/GlobalLanguagePicker";
 import { useAppStore, NavTab } from "@/stores/useAppStore";
 import { useHadithStore } from "@/stores/useHadithStore";
 import { fetchSurahsList, fetchSurahAyahs, fetchQuranEncEditions } from "@/lib/api";
+import { translateTextToLanguage } from "@/lib/hinglish";
 import { consumePopStateForOverlay, getCurrentSnapshot, NavHistoryState } from "@/lib/useBackNavigation";
 import { APP_IMAGES } from "@/lib/images";
 import {
@@ -153,6 +155,7 @@ export default function App() {
     setIsLoading,
     setDesktopTab,
     setMobileTab,
+    appLanguage,
     quranTranslationKey,
     quranEditions,
     setQuranEditions,
@@ -161,6 +164,7 @@ export default function App() {
   const [quoteIndex, setQuoteIndex] = React.useState(0);
   const [openFaqIndex, setOpenFaqIndex] = React.useState<number | null>(0);
   const [showAllHomePdfs, setShowAllHomePdfs] = React.useState(false);
+  const [homeTranslations, setHomeTranslations] = React.useState<Record<string, string>>({});
 
   React.useEffect(() => {
     const interval = setInterval(() => {
@@ -570,9 +574,69 @@ export default function App() {
     }
   };
 
+  const targetPdfIso = appLanguage === "hinglish" ? "hi" : appLanguage;
   const homePdfEditions = quranEditions.filter((ed) => ed.pdf_url || ed.pdf_pure_url);
   const featuredPdfEdition =
-    homePdfEditions.find((ed) => ed.key === "english_rwwad") || homePdfEditions[0];
+    homePdfEditions.find((ed) => ed.language_iso_code.toLowerCase() === targetPdfIso) ||
+    homePdfEditions.find((ed) => ed.key === "english_rwwad") ||
+    homePdfEditions[0];
+
+  const isViewingHome =
+    !activeSurah &&
+    !activeCollectionId &&
+    desktopTab === "discover" &&
+    mobileTab === "discover";
+
+  const tHome = (text: string) =>
+    appLanguage === "en" ? text : homeTranslations[`${appLanguage}|${text}`] || text;
+
+  React.useEffect(() => {
+    if (appLanguage === "en" || !isViewingHome) return;
+    let cancelled = false;
+    const phrases = [
+      ...MOTIVATIONAL_QUOTES.map((q) => q.text),
+      ...FEATURED_SURAHS.map((s) => s.meaning),
+      "Start Reading Qur'an",
+      "7 Hadith Collections",
+      "40,465+ narrations from Bukhari, Muslim, Tirmidhi & more",
+      "HadeethEnc & Sunnah",
+      "Scholarly explanations, lessons & word meanings",
+      "Audio & Video",
+      "Full Qur'an reciters, audio lectures & video programs",
+      "Islamic Library",
+      "Qur'an Tafseer, scholarly books, articles & fatwas",
+      "A serene space for reading revelation, Prophetic wisdom, and authentic scholarship.",
+      "Tafseel-al-Qur'an brings together the complete Holy Qur'an with verse-by-verse recitation and multilingual Tafsir footnotes, alongside separated access to both classical Hadith collections and modern encyclopedia explanations.",
+      "Designed without visual clutter or distractions, every Surah, Hadith narration, audio lecture, scholarly book, and fatwa rests on an open reading canvas tailored for daily reflection and deeper study.",
+      "Synced Recitation & Tafsir",
+      "Listen continuously or ayah-by-ayah, expand scholarly footnotes inline, bookmark verses, and open the full-screen player anytime.",
+      "Books & Encyclopedia",
+      "Search classical books by chapter, Arabic text, or Hadith number, or browse HadeethEnc explanations, benefits, and vocabulary.",
+      "Lectures, Books & Fatwas",
+      "Watch educational Islamic videos, listen to renowned Qur'an reciters, and read verified books, khutbahs, and Risalat Al-Haramain Tafseer.",
+      "Download All 114 Surahs in PDF",
+      "Save complete Mushaf editions with translation and footnotes from QuranEnc for offline reading across desktop and mobile.",
+      ...HOME_FAQS.flatMap((f) => [f.q, f.a]),
+    ];
+
+    (async () => {
+      for (const phrase of phrases) {
+        if (cancelled) return;
+        const cacheKey = `${appLanguage}|${phrase}`;
+        if (homeTranslations[cacheKey]) continue;
+        const translated = await translateTextToLanguage(phrase, appLanguage, "en");
+        if (!cancelled && translated) {
+          setHomeTranslations((prev) =>
+            prev[cacheKey] ? prev : { ...prev, [cacheKey]: translated }
+          );
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [appLanguage, isViewingHome]);
 
   const showMedia = !activeSurah && !activeCollectionId && (desktopTab === "media" || mobileTab === "media");
   const showLibrary = !activeSurah && !activeCollectionId && (desktopTab === "library" || mobileTab === "library");
@@ -618,60 +682,69 @@ export default function App() {
 
   return (
     <div className="flex flex-col h-screen w-full overflow-hidden bg-brand-background">
-      {/* Clean Desktop Top Navigation Bar (eliminates duplicate side Surah panel on Home & Surahs) */}
+      {/* Clean Balanced 3-Zone Desktop Upper Dashboard */}
       {!activeSurah && (
-        <header className="hidden md:flex items-center justify-between px-8 h-14 border-b border-stone-200/70 bg-brand-background shrink-0 z-30">
-          <a
-            href="/"
-            onClick={(e) => {
-              if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
-                e.preventDefault();
-                handleDesktopNav("discover");
-              }
-            }}
-            className="flex items-center gap-3 hover:opacity-85 transition-opacity focus:outline-none"
-          >
-            <div className="w-9 h-9 rounded-xl overflow-hidden shadow-sm ring-1 ring-stone-200/80 shrink-0">
-              <img
-                src={APP_ICON_URL}
-                alt="Tafseel-al-Qur'an icon"
-                className="w-full h-full object-cover scale-[1.04]"
-              />
-            </div>
-            <span className="font-playfair text-lg font-bold text-stone-900">
-              Tafseel-al-Qur&apos;an
-            </span>
-          </a>
+        <header className="hidden md:block w-full border-b border-stone-200/80 bg-brand-background/95 backdrop-blur-md shrink-0 z-30">
+          <div className="max-w-7xl mx-auto w-full px-6 lg:px-10 h-16 flex items-center justify-between gap-4">
+            <a
+              href="/"
+              onClick={(e) => {
+                if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                  e.preventDefault();
+                  handleDesktopNav("discover");
+                }
+              }}
+              className="flex items-center gap-3 hover:opacity-85 transition-opacity focus:outline-none shrink-0"
+            >
+              <div className="w-9 h-9 rounded-xl overflow-hidden shadow-sm ring-1 ring-stone-200/80 shrink-0">
+                <img
+                  src={APP_ICON_URL}
+                  alt="Tafseel-al-Qur'an icon"
+                  className="w-full h-full object-cover scale-[1.04]"
+                />
+              </div>
+              <span className="font-playfair text-lg font-bold text-stone-900 tracking-tight whitespace-nowrap">
+                Tafseel-al-Qur&apos;an
+              </span>
+            </a>
 
-          <nav aria-label="Main Navigation" className="flex items-center gap-6">
-            {desktopNavItems.map((item) => {
-              const Icon = item.icon;
-              const isActive =
-                desktopTab === item.id ||
-                (item.id === "surahs" && desktopTab === "quran-pdfs");
-              return (
-                <a
-                  key={item.id}
-                  href={getSectionHref(item.id)}
-                  onClick={(e) => {
-                    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
-                      e.preventDefault();
-                      handleDesktopNav(item.id);
-                    }
-                  }}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`h-14 px-1 flex items-center gap-1.5 text-xs font-medium border-b-2 transition-colors whitespace-nowrap ${
-                    isActive
-                      ? "border-brand-accent text-stone-900"
-                      : "border-transparent text-stone-500 hover:text-stone-900"
-                  }`}
-                >
-                  <Icon size={14} className={isActive ? "text-brand-accent" : ""} />
-                  <span>{item.label}</span>
-                </a>
-              );
-            })}
-          </nav>
+            <nav
+              aria-label="Main Navigation"
+              className="flex items-center justify-center gap-4 lg:gap-7"
+            >
+              {desktopNavItems.map((item) => {
+                const Icon = item.icon;
+                const isActive =
+                  desktopTab === item.id ||
+                  (item.id === "surahs" && desktopTab === "quran-pdfs");
+                return (
+                  <a
+                    key={item.id}
+                    href={getSectionHref(item.id)}
+                    onClick={(e) => {
+                      if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                        e.preventDefault();
+                        handleDesktopNav(item.id);
+                      }
+                    }}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`h-16 px-1 flex items-center gap-1.5 text-[13px] font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                      isActive
+                        ? "border-brand-accent text-stone-900"
+                        : "border-transparent text-stone-500 hover:text-stone-900"
+                    }`}
+                  >
+                    <Icon size={15} className={isActive ? "text-brand-accent" : ""} />
+                    <span>{item.label}</span>
+                  </a>
+                );
+              })}
+            </nav>
+
+            <div className="flex items-center justify-end shrink-0">
+              <GlobalLanguagePicker />
+            </div>
+          </div>
         </header>
       )}
 
@@ -812,7 +885,7 @@ export default function App() {
                         className="text-center"
                       >
                         <p className="text-base md:text-xl text-stone-700 font-playfair italic max-w-2xl leading-relaxed mb-2">
-                          "{MOTIVATIONAL_QUOTES[quoteIndex].text}"
+                          "{tHome(MOTIVATIONAL_QUOTES[quoteIndex].text)}"
                         </p>
                         <p className="text-[11px] font-mono text-brand-accent uppercase tracking-[0.25em]">
                           {MOTIVATIONAL_QUOTES[quoteIndex].reference}
@@ -821,8 +894,8 @@ export default function App() {
                     </AnimatePresence>
                   </div>
 
-                  {/* Single Primary Gold Action */}
-                  <div className="flex items-center justify-center gap-6">
+                  {/* Single Primary Gold Action + Mobile Translation Switcher */}
+                  <div className="flex flex-col items-center justify-center gap-4">
                     <a
                       href="/surahs"
                       onClick={(e) => {
@@ -833,9 +906,12 @@ export default function App() {
                       }}
                       className="inline-flex items-center gap-2.5 bg-brand-accent text-white px-7 py-3 rounded-full text-xs font-semibold uppercase tracking-widest hover:opacity-95 transition-opacity shadow-sm"
                     >
-                      <span>Start Reading Qur'an</span>
+                      <span>{tHome("Start Reading Qur'an")}</span>
                       <ArrowRight size={15} />
                     </a>
+                    <div className="md:hidden">
+                      <GlobalLanguagePicker align="left" />
+                    </div>
                   </div>
                 </div>
 
@@ -856,10 +932,10 @@ export default function App() {
                       <span>Classical Books</span>
                     </div>
                     <h2 className="font-playfair text-lg font-bold text-stone-900 group-hover:text-brand-accent transition-colors">
-                      7 Hadith Collections
+                      {tHome("7 Hadith Collections")}
                     </h2>
                     <p className="text-xs text-stone-500 mt-1 leading-relaxed">
-                      40,465+ narrations from Bukhari, Muslim, Tirmidhi &amp; more
+                      {tHome("40,465+ narrations from Bukhari, Muslim, Tirmidhi & more")}
                     </p>
                   </a>
 
@@ -878,10 +954,10 @@ export default function App() {
                       <span>Encyclopedia</span>
                     </div>
                     <h2 className="font-playfair text-lg font-bold text-stone-900 group-hover:text-brand-accent transition-colors">
-                      HadeethEnc &amp; Sunnah
+                      {tHome("HadeethEnc & Sunnah")}
                     </h2>
                     <p className="text-xs text-stone-500 mt-1 leading-relaxed">
-                      Scholarly explanations, lessons &amp; word meanings
+                      {tHome("Scholarly explanations, lessons & word meanings")}
                     </p>
                   </a>
 
@@ -900,10 +976,10 @@ export default function App() {
                       <span>Recitations &amp; Media</span>
                     </div>
                     <h2 className="font-playfair text-lg font-bold text-stone-900 group-hover:text-brand-accent transition-colors">
-                      Audio &amp; Video
+                      {tHome("Audio & Video")}
                     </h2>
                     <p className="text-xs text-stone-500 mt-1 leading-relaxed">
-                      Full Qur'an reciters, audio lectures &amp; video programs
+                      {tHome("Full Qur'an reciters, audio lectures & video programs")}
                     </p>
                   </a>
 
@@ -922,10 +998,10 @@ export default function App() {
                       <span>Tafsir &amp; Books</span>
                     </div>
                     <h2 className="font-playfair text-lg font-bold text-stone-900 group-hover:text-brand-accent transition-colors">
-                      Islamic Library
+                      {tHome("Islamic Library")}
                     </h2>
                     <p className="text-xs text-stone-500 mt-1 leading-relaxed">
-                      Qur'an Tafseer, scholarly books, articles &amp; fatwas
+                      {tHome("Qur'an Tafseer, scholarly books, articles & fatwas")}
                     </p>
                   </a>
                 </div>
@@ -956,7 +1032,7 @@ export default function App() {
                             Surah {surah.name}
                           </span>
                           <span className="text-xs text-stone-500 hidden sm:inline">
-                            {surah.meaning}
+                            {tHome(surah.meaning)}
                           </span>
                         </div>
                         <div className="flex items-center gap-4 shrink-0">
@@ -983,13 +1059,13 @@ export default function App() {
                       About Tafseel-al-Qur'an
                     </p>
                     <h2 className="font-playfair text-2xl md:text-3xl font-bold text-stone-900 leading-snug">
-                      A serene space for reading revelation, Prophetic wisdom, and authentic scholarship.
+                      {tHome("A serene space for reading revelation, Prophetic wisdom, and authentic scholarship.")}
                     </h2>
                     <p className="text-sm md:text-base text-stone-600 leading-relaxed">
-                      Tafseel-al-Qur'an brings together the complete Holy Qur'an with verse-by-verse recitation and multilingual Tafsir footnotes, alongside separated access to both classical Hadith collections and modern encyclopedia explanations.
+                      {tHome("Tafseel-al-Qur'an brings together the complete Holy Qur'an with verse-by-verse recitation and multilingual Tafsir footnotes, alongside separated access to both classical Hadith collections and modern encyclopedia explanations.")}
                     </p>
                     <p className="text-sm md:text-base text-stone-600 leading-relaxed">
-                      Designed without visual clutter or distractions, every Surah, Hadith narration, audio lecture, scholarly book, and fatwa rests on an open reading canvas tailored for daily reflection and deeper study.
+                      {tHome("Designed without visual clutter or distractions, every Surah, Hadith narration, audio lecture, scholarly book, and fatwa rests on an open reading canvas tailored for daily reflection and deeper study.")}
                     </p>
                     <div className="pt-3 border-t border-stone-200/70 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
                       <span className="text-stone-600">
@@ -1095,28 +1171,28 @@ export default function App() {
                     <div className="space-y-2">
                       <p className="font-mono text-xs text-brand-accent">01. Qur'an & Audio</p>
                       <h3 className="font-playfair text-lg font-bold text-stone-900">
-                        Synced Recitation & Tafsir
+                        {tHome("Synced Recitation & Tafsir")}
                       </h3>
                       <p className="text-sm text-stone-600 leading-relaxed">
-                        Listen continuously or ayah-by-ayah, expand scholarly footnotes inline, bookmark verses, and open the full-screen player anytime.
+                        {tHome("Listen continuously or ayah-by-ayah, expand scholarly footnotes inline, bookmark verses, and open the full-screen player anytime.")}
                       </p>
                     </div>
                     <div className="space-y-2">
                       <p className="font-mono text-xs text-brand-accent">02. Dual Hadith Archive</p>
                       <h3 className="font-playfair text-lg font-bold text-stone-900">
-                        Books & Encyclopedia
+                        {tHome("Books & Encyclopedia")}
                       </h3>
                       <p className="text-sm text-stone-600 leading-relaxed">
-                        Search classical books by chapter, Arabic text, or Hadith number, or browse HadeethEnc explanations, benefits, and vocabulary.
+                        {tHome("Search classical books by chapter, Arabic text, or Hadith number, or browse HadeethEnc explanations, benefits, and vocabulary.")}
                       </p>
                     </div>
                     <div className="space-y-2">
                       <p className="font-mono text-xs text-brand-accent">03. Multimedia & Library</p>
                       <h3 className="font-playfair text-lg font-bold text-stone-900">
-                        Lectures, Books & Fatwas
+                        {tHome("Lectures, Books & Fatwas")}
                       </h3>
                       <p className="text-sm text-stone-600 leading-relaxed">
-                        Watch educational Islamic videos, listen to renowned Qur'an reciters, and read verified books, khutbahs, and Risalat Al-Haramain Tafseer.
+                        {tHome("Watch educational Islamic videos, listen to renowned Qur'an reciters, and read verified books, khutbahs, and Risalat Al-Haramain Tafseer.")}
                       </p>
                     </div>
                   </div>
@@ -1193,10 +1269,10 @@ export default function App() {
                       </div>
 
                       <h2 className="font-playfair text-2xl md:text-3xl font-bold text-stone-900">
-                        Download All 114 Surahs in PDF
+                        {tHome("Download All 114 Surahs in PDF")}
                       </h2>
                       <p className="text-sm md:text-base text-stone-600 leading-relaxed max-w-2xl">
-                        Save complete Mushaf editions with translation and footnotes from QuranEnc for offline reading across desktop and mobile.
+                        {tHome("Save complete Mushaf editions with translation and footnotes from QuranEnc for offline reading across desktop and mobile.")}
                       </p>
 
                       <div className="pt-2 flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -1440,7 +1516,7 @@ export default function App() {
                             className="w-full flex items-center justify-between gap-4 text-left group"
                           >
                             <span className="font-playfair text-base md:text-lg font-semibold text-stone-900 group-hover:text-brand-accent transition-colors">
-                              {faq.q}
+                              {tHome(faq.q)}
                             </span>
                             <ChevronDown
                               size={17}
@@ -1451,7 +1527,7 @@ export default function App() {
                           </button>
                           {isOpen && (
                             <p className="text-sm text-stone-600 leading-relaxed mt-3 max-w-3xl">
-                              {faq.a}
+                              {tHome(faq.a)}
                             </p>
                           )}
                         </div>

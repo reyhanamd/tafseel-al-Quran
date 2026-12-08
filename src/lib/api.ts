@@ -15,6 +15,26 @@ import {
   RisalaHadithItem,
   RisalaContentItem,
 } from './types';
+import { devanagariToHinglish } from './hinglish';
+
+function transformIslamHouseItemToHinglish(item: IslamHouseItem): IslamHouseItem {
+  return {
+    ...item,
+    title: devanagariToHinglish(item.title || ''),
+    description: item.description ? devanagariToHinglish(item.description) : item.description,
+    full_description: item.full_description
+      ? devanagariToHinglish(item.full_description)
+      : item.full_description,
+    prepared_by: item.prepared_by?.map((p) => ({
+      ...p,
+      title: p.title ? devanagariToHinglish(p.title) : p.title,
+    })),
+    attachments: item.attachments?.map((att) => ({
+      ...att,
+      description: att.description ? devanagariToHinglish(att.description) : att.description,
+    })),
+  };
+}
 
 const ISLAMHOUSE_BASE = 'https://api3.islamhouse.com/v3/paV29H2gm56kvLPy';
 const QURANENC_BASE = 'https://quranenc.com/api/v1';
@@ -61,9 +81,12 @@ export const fetchSurahAyahs = async (
   quranEncKey = 'english_saheeh',
   reciterEdition = 'ar.alafasy'
 ): Promise<MergedAyah[]> => {
+  const isHinglish = quranEncKey === 'hinglish_omari';
+  const effectiveKey = isHinglish ? 'hindi_omari' : quranEncKey;
+
   const [arabicRes, quranEncRes] = await Promise.all([
     fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/${reciterEdition}`),
-    fetch(`${QURANENC_BASE}/translation/sura/${encodeURIComponent(quranEncKey)}/${surahNumber}`).catch(() => null),
+    fetch(`${QURANENC_BASE}/translation/sura/${encodeURIComponent(effectiveKey)}/${surahNumber}`).catch(() => null),
   ]);
 
   const arabicData = await arabicRes.json();
@@ -83,7 +106,8 @@ export const fetchSurahAyahs = async (
 
   let fallbackAyahs: Array<{ text: string }> = [];
   if (quranEncAyahs.length === 0) {
-    const transRes = await fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/en.asad`);
+    const fallbackEdition = isHinglish ? 'hi.hindi' : 'en.asad';
+    const transRes = await fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/${fallbackEdition}`);
     const transData = await transRes.json();
     fallbackAyahs = transData?.data?.ayahs || [];
   }
@@ -92,10 +116,12 @@ export const fetchSurahAyahs = async (
     const encMatch =
       quranEncAyahs.find((q) => Number(q.aya) === Number(ayah.numberInSurah)) ||
       quranEncAyahs[index];
+    const rawTranslation = encMatch?.translation || fallbackAyahs[index]?.text || '';
+    const rawFootnotes = encMatch?.footnotes || '';
     return {
       ...ayah,
-      translation: encMatch?.translation || fallbackAyahs[index]?.text || '',
-      footnotes: encMatch?.footnotes || '',
+      translation: isHinglish ? devanagariToHinglish(rawTranslation) : rawTranslation,
+      footnotes: isHinglish && rawFootnotes ? devanagariToHinglish(rawFootnotes) : rawFootnotes,
     };
   });
 };
@@ -111,15 +137,37 @@ export const fetchHadeethEncLanguages = async (): Promise<HadeethEncLanguage[]> 
 };
 
 export const fetchHadeethEncRootCategories = async (language = 'en'): Promise<HadeethEncCategory[]> => {
-  const res = await fetch(`${HADEETHENC_BASE}/categories/roots/?language=${encodeURIComponent(language)}`);
-  if (!res.ok) return [];
-  return res.json();
+  const isHinglish = language === 'hinglish';
+  const apiLang = isHinglish ? 'hi' : language;
+  try {
+    let res = await fetch(`${HADEETHENC_BASE}/categories/roots/?language=${encodeURIComponent(apiLang)}`);
+    let data: HadeethEncCategory[] = res.ok ? await res.json() : [];
+    if (!Array.isArray(data) || data.length === 0) {
+      res = await fetch(`${HADEETHENC_BASE}/categories/roots/?language=en`);
+      data = res.ok ? await res.json() : [];
+      return Array.isArray(data) ? data : [];
+    }
+    return isHinglish ? data.map((c) => ({ ...c, title: devanagariToHinglish(c.title) })) : data;
+  } catch {
+    return [];
+  }
 };
 
 export const fetchHadeethEncAllCategories = async (language = 'en'): Promise<HadeethEncCategory[]> => {
-  const res = await fetch(`${HADEETHENC_BASE}/categories/list/?language=${encodeURIComponent(language)}`);
-  if (!res.ok) return [];
-  return res.json();
+  const isHinglish = language === 'hinglish';
+  const apiLang = isHinglish ? 'hi' : language;
+  try {
+    let res = await fetch(`${HADEETHENC_BASE}/categories/list/?language=${encodeURIComponent(apiLang)}`);
+    let data: HadeethEncCategory[] = res.ok ? await res.json() : [];
+    if (!Array.isArray(data) || data.length === 0) {
+      res = await fetch(`${HADEETHENC_BASE}/categories/list/?language=en`);
+      data = res.ok ? await res.json() : [];
+      return Array.isArray(data) ? data : [];
+    }
+    return isHinglish ? data.map((c) => ({ ...c, title: devanagariToHinglish(c.title) })) : data;
+  } catch {
+    return [];
+  }
 };
 
 export const fetchHadeethEncList = async (
@@ -127,20 +175,80 @@ export const fetchHadeethEncList = async (
   categoryId = '1',
   page = 1,
   perPage = 25
-): Promise<{ data: HadeethEncListItem[]; meta?: { current_page: number; last_page: number; total_items: number } }> => {
-  const res = await fetch(
-    `${HADEETHENC_BASE}/hadeeths/list/?language=${encodeURIComponent(language)}&category_id=${encodeURIComponent(categoryId)}&page=${page}&per_page=${perPage}`
-  );
-  if (!res.ok) return { data: [] };
-  return res.json();
+): Promise<{
+  data: HadeethEncListItem[];
+  meta?: { current_page: number; last_page: number; total_items: number };
+  fallbackFromEn?: boolean;
+}> => {
+  const isHinglish = language === 'hinglish';
+  const apiLang = isHinglish ? 'hi' : language;
+  try {
+    const res = await fetch(
+      `${HADEETHENC_BASE}/hadeeths/list/?language=${encodeURIComponent(apiLang)}&category_id=${encodeURIComponent(categoryId)}&page=${page}&per_page=${perPage}`
+    );
+    const json = res.ok ? await res.json() : null;
+    if (json && Array.isArray(json.data) && json.data.length > 0) {
+      if (isHinglish) {
+        json.data = json.data.map((item: HadeethEncListItem) => ({
+          ...item,
+          title: devanagariToHinglish(item.title),
+        }));
+      }
+      return json;
+    }
+    if (apiLang !== 'en') {
+      const fallbackRes = await fetch(
+        `${HADEETHENC_BASE}/hadeeths/list/?language=en&category_id=${encodeURIComponent(categoryId)}&page=${page}&per_page=${perPage}`
+      );
+      if (fallbackRes.ok) {
+        const fbJson = await fallbackRes.json();
+        return { ...(fbJson || { data: [] }), fallbackFromEn: true };
+      }
+    }
+    return { data: [] };
+  } catch {
+    return { data: [] };
+  }
 };
 
-export const fetchHadeethEncOne = async (id: string, language = 'en'): Promise<HadeethEncDetail | null> => {
-  const res = await fetch(
-    `${HADEETHENC_BASE}/hadeeths/one/?id=${encodeURIComponent(id)}&language=${encodeURIComponent(language)}`
-  );
-  if (!res.ok) return null;
-  return res.json();
+export const fetchHadeethEncOne = async (
+  id: string,
+  language = 'en'
+): Promise<(HadeethEncDetail & { _fallbackFromEn?: boolean }) | null> => {
+  const isHinglish = language === 'hinglish';
+  const apiLang = isHinglish ? 'hi' : language;
+  try {
+    let res = await fetch(
+      `${HADEETHENC_BASE}/hadeeths/one/?id=${encodeURIComponent(id)}&language=${encodeURIComponent(apiLang)}`
+    );
+    let fallbackFromEn = false;
+    if (!res.ok && apiLang !== 'en') {
+      res = await fetch(`${HADEETHENC_BASE}/hadeeths/one/?id=${encodeURIComponent(id)}&language=en`);
+      fallbackFromEn = true;
+    }
+    if (!res.ok) return null;
+    const detail: HadeethEncDetail = await res.json();
+    if (!isHinglish || fallbackFromEn) {
+      return fallbackFromEn ? { ...detail, _fallbackFromEn: true } : detail;
+    }
+    return {
+      ...detail,
+      title: devanagariToHinglish(detail.title || ''),
+      hadeeth: devanagariToHinglish(detail.hadeeth || ''),
+      hadeeth_intro: detail.hadeeth_intro ? devanagariToHinglish(detail.hadeeth_intro) : detail.hadeeth_intro,
+      explanation: detail.explanation ? devanagariToHinglish(detail.explanation) : detail.explanation,
+      attribution: detail.attribution ? devanagariToHinglish(detail.attribution) : detail.attribution,
+      grade: detail.grade ? devanagariToHinglish(detail.grade) : detail.grade,
+      reference: detail.reference ? devanagariToHinglish(detail.reference) : detail.reference,
+      hints: detail.hints?.map((h) => devanagariToHinglish(h)),
+      words_meanings: detail.words_meanings?.map((wm) => ({
+        word: devanagariToHinglish(wm.word || ''),
+        meaning: devanagariToHinglish(wm.meaning || ''),
+      })),
+    };
+  } catch {
+    return null;
+  }
 };
 
 // ================================
@@ -160,13 +268,30 @@ export const fetchIslamHouseSections = async (
   }
 };
 
+function mapCategoryTreeToHinglish(nodes: IslamHouseCategoryNode[]): IslamHouseCategoryNode[] {
+  return nodes.map((n) => ({
+    ...n,
+    title: devanagariToHinglish(n.title || ''),
+    sub_categories: Array.isArray(n.sub_categories)
+      ? mapCategoryTreeToHinglish(n.sub_categories)
+      : n.sub_categories,
+  }));
+}
+
 export const fetchIslamHouseCategoryTree = async (
   language = 'en'
 ): Promise<IslamHouseCategoryNode[]> => {
+  const isHinglish = language === 'hinglish';
+  const apiLang = isHinglish ? 'hi' : language;
   try {
-    const res = await fetch(`${ISLAMHOUSE_BASE}/main/get-object-category-tree/${encodeURIComponent(language)}/json`);
+    const res = await fetch(`${ISLAMHOUSE_BASE}/main/get-object-category-tree/${encodeURIComponent(apiLang)}/json`);
     const json = await res.json();
-    return Array.isArray(json?.sub_categories) ? json.sub_categories : [];
+    const list: IslamHouseCategoryNode[] = Array.isArray(json)
+      ? json
+      : Array.isArray(json?.sub_categories)
+      ? json.sub_categories
+      : [];
+    return isHinglish ? mapCategoryTreeToHinglish(list) : list;
   } catch {
     return [];
   }
@@ -184,16 +309,21 @@ export const fetchIslamHouseCategoryItems = async (
   currentPage: number;
   totalItems: number;
 }> => {
+  const isHinglish = language === 'hinglish';
+  const apiLang = isHinglish ? 'hi' : language;
   try {
     const res = await fetch(
-      `${ISLAMHOUSE_BASE}/main/get-category-items/${categoryId}/${itemType}/${encodeURIComponent(language)}/${encodeURIComponent(language)}/${page}/${limit}/json`
+      `${ISLAMHOUSE_BASE}/main/get-category-items/${categoryId}/${itemType}/${encodeURIComponent(apiLang)}/${encodeURIComponent(apiLang)}/${page}/${limit}/json`
     );
     const json = await res.json();
     if (json?.error || !Array.isArray(json?.data)) {
       return { data: [], totalPages: 1, currentPage: page, totalItems: 0 };
     }
+    const items: IslamHouseItem[] = isHinglish
+      ? json.data.map(transformIslamHouseItemToHinglish)
+      : json.data;
     return {
-      data: json.data,
+      data: items,
       totalPages: json?.links?.pages_number || 1,
       currentPage: json?.links?.current_page || page,
       totalItems: json?.links?.total_items || json.data.length,
@@ -214,8 +344,10 @@ export const fetchIslamHouseItems = async (
   currentPage: number;
   totalItems: number;
 }> => {
+  const isHinglish = language === 'hinglish';
+  const apiLang = isHinglish ? 'hi' : language;
   const res = await fetch(
-    `${ISLAMHOUSE_BASE}/main/${type}/${encodeURIComponent(language)}/${encodeURIComponent(language)}/${page}/${limit}/json`
+    `${ISLAMHOUSE_BASE}/main/${type}/${encodeURIComponent(apiLang)}/${encodeURIComponent(apiLang)}/${page}/${limit}/json`
   );
   const json = await res.json();
   if (json?.error || !Array.isArray(json?.data)) {
@@ -224,8 +356,11 @@ export const fetchIslamHouseItems = async (
   const totalPages = json?.links?.pages_number || 1;
   const currentPage = json?.links?.current_page || page;
   const totalItems = json?.links?.total_items || json.data.length;
+  const items: IslamHouseItem[] = isHinglish
+    ? json.data.map(transformIslamHouseItemToHinglish)
+    : json.data;
   return {
-    data: json.data,
+    data: items,
     totalPages,
     currentPage,
     totalItems,
@@ -233,12 +368,17 @@ export const fetchIslamHouseItems = async (
 };
 
 export const fetchIslamHouseHighlights = async (language = 'en'): Promise<IslamHouseItem[]> => {
+  const isHinglish = language === 'hinglish';
+  const apiLang = isHinglish ? 'hi' : language;
   try {
-    const res = await fetch(`${ISLAMHOUSE_BASE}/main/get-highlights/${language}/${language}/json`);
+    const res = await fetch(`${ISLAMHOUSE_BASE}/main/get-highlights/${apiLang}/${apiLang}/json`);
     const json = await res.json();
-    if (Array.isArray(json)) return json;
-    if (Array.isArray(json?.data)) return json.data;
-    return [];
+    const list: IslamHouseItem[] = Array.isArray(json)
+      ? json
+      : Array.isArray(json?.data)
+      ? json.data
+      : [];
+    return isHinglish ? list.map(transformIslamHouseItemToHinglish) : list;
   } catch {
     return [];
   }
@@ -248,11 +388,13 @@ export const fetchIslamHouseItemDetails = async (
   itemId: number,
   language = 'en'
 ): Promise<IslamHouseItem | null> => {
+  const isHinglish = language === 'hinglish';
+  const apiLang = isHinglish ? 'hi' : language;
   try {
-    const res = await fetch(`${ISLAMHOUSE_BASE}/main/get-item/${itemId}/${language}/json`);
+    const res = await fetch(`${ISLAMHOUSE_BASE}/main/get-item/${itemId}/${apiLang}/json`);
     const json = await res.json();
     if (json?.error) return null;
-    return json;
+    return isHinglish ? transformIslamHouseItemToHinglish(json) : json;
   } catch {
     return null;
   }
@@ -262,10 +404,23 @@ export const fetchIslamHouseWholeQuranRecitations = async (
   language = 'en',
   categoryId = 364764
 ): Promise<IslamHouseRecitationItem[]> => {
+  const isHinglish = language === 'hinglish';
+  const apiLang = isHinglish ? 'hi' : language;
   try {
-    const res = await fetch(`${ISLAMHOUSE_BASE}/quran/get-category/${categoryId}/${language}/json`);
+    const res = await fetch(`${ISLAMHOUSE_BASE}/quran/get-category/${categoryId}/${apiLang}/json`);
     const json = await res.json();
-    return Array.isArray(json?.recitations) ? json.recitations : [];
+    const list: IslamHouseRecitationItem[] = Array.isArray(json?.recitations)
+      ? json.recitations
+      : [];
+    if (!isHinglish) return list;
+    return list.map((rec) => ({
+      ...rec,
+      title: devanagariToHinglish(rec.title || ''),
+      prepared_by: rec.prepared_by?.map((p) => ({
+        ...p,
+        title: p.title ? devanagariToHinglish(p.title) : p.title,
+      })),
+    }));
   } catch {
     return [];
   }
@@ -275,11 +430,27 @@ export const fetchIslamHouseRecitationDetail = async (
   recitationId: number,
   language = 'en'
 ): Promise<IslamHouseRecitationDetail | null> => {
+  const isHinglish = language === 'hinglish';
+  const apiLang = isHinglish ? 'hi' : language;
   try {
-    const res = await fetch(`${ISLAMHOUSE_BASE}/quran/get-recitation/${recitationId}/${language}/json`);
+    const res = await fetch(`${ISLAMHOUSE_BASE}/quran/get-recitation/${recitationId}/${apiLang}/json`);
     const json = await res.json();
     if (json?.error) return null;
-    return json;
+    if (!isHinglish) return json;
+    return {
+      ...json,
+      title: devanagariToHinglish(json.title || ''),
+      description: json.description ? devanagariToHinglish(json.description) : json.description,
+      prepared_by: json.prepared_by?.map((p: any) => ({
+        ...p,
+        title: p.title ? devanagariToHinglish(p.title) : p.title,
+      })),
+      attachments: json.attachments?.map((att: any) => ({
+        ...att,
+        title: att.title ? devanagariToHinglish(att.title) : att.title,
+        description: att.description ? devanagariToHinglish(att.description) : att.description,
+      })),
+    };
   } catch {
     return null;
   }
@@ -288,6 +459,42 @@ export const fetchIslamHouseRecitationDetail = async (
 // ================================
 // RISALAT AL-HARAMAIN PORTAL
 // ================================
+
+export const RISALA_HADITH_NATIVE_LANGS = new Set([
+  'en',
+  'ar',
+  'ur',
+  'fr',
+  'es',
+  'id',
+  'tr',
+  'bn',
+  'ru',
+]);
+
+export const RISALA_CONTENT_NATIVE_LANGS = new Set([
+  'en',
+  'ar',
+  'ur',
+  'fr',
+  'es',
+  'id',
+  'tr',
+  'hi',
+  'bn',
+  'ru',
+]);
+
+export function resolveRisalaHadithLang(language: string): string {
+  const norm = (language || 'en').toLowerCase();
+  return RISALA_HADITH_NATIVE_LANGS.has(norm) ? norm : 'en';
+}
+
+export function resolveRisalaContentLang(language: string): string {
+  const norm = (language || 'en').toLowerCase();
+  if (norm === 'hinglish') return 'hi';
+  return RISALA_CONTENT_NATIVE_LANGS.has(norm) ? norm : 'en';
+}
 
 export const fetchRisalaQuranTafseer = async (
   language = 'en',
@@ -309,34 +516,79 @@ export const fetchRisalaQuranTafseer = async (
 export const fetchRisalaFeaturedHadiths = async (
   language = 'en',
   page = 1
-): Promise<{ data: RisalaHadithItem[]; total: number; lastPage: number }> => {
+): Promise<{ data: RisalaHadithItem[]; total: number; lastPage: number; sourceLang: string }> => {
+  const apiLang = resolveRisalaHadithLang(language);
   try {
-    const res = await fetch(`${RISALA_BASE}/${language}/Api/hadeeths?lang=${language}&page=${page}`);
-    const json = await res.json();
+    let res = await fetch(`${RISALA_BASE}/${apiLang}/Api/hadeeths?lang=${apiLang}&page=${page}`);
+    let json = res.ok ? await res.json() : null;
+    if ((!json?.data || json.data.length === 0) && apiLang !== 'en') {
+      res = await fetch(`${RISALA_BASE}/en/Api/hadeeths?lang=en&page=${page}`);
+      json = res.ok ? await res.json() : null;
+      return {
+        data: json?.data || [],
+        total: json?.total || 0,
+        lastPage: json?.last_page || 1,
+        sourceLang: 'en',
+      };
+    }
     return {
       data: json?.data || [],
       total: json?.total || 0,
       lastPage: json?.last_page || 1,
+      sourceLang: apiLang,
     };
   } catch {
-    return { data: [], total: 0, lastPage: 1 };
+    return { data: [], total: 0, lastPage: 1, sourceLang: 'en' };
   }
 };
+
+function mapRisalaContentToHinglish(item: RisalaContentItem): RisalaContentItem {
+  return {
+    ...item,
+    name: devanagariToHinglish(item.name || ''),
+    description: item.description ? devanagariToHinglish(item.description) : item.description,
+    categories: item.categories?.map((c) => ({ ...c, name: devanagariToHinglish(c.name || '') })),
+    topics: item.topics?.map((t) => ({ ...t, name: devanagariToHinglish(t.name || '') })),
+    authors: item.authors?.map((a) => ({
+      ...a,
+      name: a.name ? devanagariToHinglish(a.name) : a.name,
+      title: a.title ? devanagariToHinglish(a.title) : a.title,
+    })),
+    attachments: Array.isArray(item.attachments)
+      ? item.attachments.map((att) => ({
+          ...att,
+          title: att.title ? devanagariToHinglish(att.title) : att.title,
+          name: att.name ? devanagariToHinglish(att.name) : att.name,
+        }))
+      : item.attachments,
+  };
+}
 
 export const fetchRisalaContents = async (
   language = 'en',
   page = 1
-): Promise<{ data: RisalaContentItem[]; total: number; lastPage: number }> => {
+): Promise<{ data: RisalaContentItem[]; total: number; lastPage: number; sourceLang: string }> => {
+  const isHinglish = language === 'hinglish';
+  const apiLang = resolveRisalaContentLang(language);
   try {
-    const res = await fetch(`${RISALA_BASE}/${language}/Api/content?lang=${language}&page=${page}`);
-    const json = await res.json();
+    let res = await fetch(`${RISALA_BASE}/${apiLang}/Api/content?lang=${apiLang}&page=${page}`);
+    let json = res.ok ? await res.json() : null;
+    let usedLang = apiLang;
+    if ((!json?.data || json.data.length === 0) && apiLang !== 'en') {
+      res = await fetch(`${RISALA_BASE}/en/Api/content?lang=en&page=${page}`);
+      json = res.ok ? await res.json() : null;
+      usedLang = 'en';
+    }
+    const raw: RisalaContentItem[] = json?.data || [];
+    const mapped = isHinglish && usedLang === 'hi' ? raw.map(mapRisalaContentToHinglish) : raw;
     return {
-      data: json?.data || [],
-      total: json?.total || 0,
-      lastPage: json?.last_page || 1,
+      data: mapped,
+      total: json?.meta?.total || json?.total || raw.length,
+      lastPage: json?.meta?.last_page || json?.last_page || 1,
+      sourceLang: isHinglish && usedLang === 'hi' ? 'hinglish' : usedLang,
     };
   } catch {
-    return { data: [], total: 0, lastPage: 1 };
+    return { data: [], total: 0, lastPage: 1, sourceLang: 'en' };
   }
 };
 
@@ -344,17 +596,28 @@ export const searchRisalaContents = async (
   query: string,
   language = 'en',
   page = 1
-): Promise<{ data: RisalaContentItem[]; total: number }> => {
+): Promise<{ data: RisalaContentItem[]; total: number; sourceLang: string }> => {
+  const isHinglish = language === 'hinglish';
+  const apiLang = resolveRisalaContentLang(language);
   try {
-    const res = await fetch(
-      `${RISALA_BASE}/${language}/Api/search?query=${encodeURIComponent(query)}&page=${page}`
+    let res = await fetch(
+      `${RISALA_BASE}/${apiLang}/Api/search?query=${encodeURIComponent(query)}&page=${page}`
     );
-    const json = await res.json();
+    let json = res.ok ? await res.json() : null;
+    let usedLang = apiLang;
+    if ((!json?.data || json.data.length === 0) && apiLang !== 'en') {
+      res = await fetch(`${RISALA_BASE}/en/Api/search?query=${encodeURIComponent(query)}&page=${page}`);
+      json = res.ok ? await res.json() : null;
+      usedLang = 'en';
+    }
+    const raw: RisalaContentItem[] = json?.data || [];
+    const mapped = isHinglish && usedLang === 'hi' ? raw.map(mapRisalaContentToHinglish) : raw;
     return {
-      data: json?.data || [],
-      total: json?.meta?.total || json?.total || 0,
+      data: mapped,
+      total: json?.meta?.total || json?.total || raw.length,
+      sourceLang: isHinglish && usedLang === 'hi' ? 'hinglish' : usedLang,
     };
   } catch {
-    return { data: [], total: 0 };
+    return { data: [], total: 0, sourceLang: 'en' };
   }
 };

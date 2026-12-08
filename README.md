@@ -3,7 +3,7 @@
   <h1>Tafseel-al-Qur'an</h1>
   <p><strong>Read · Understand · Reflect</strong></p>
   <p>
-    A serene, ad-free Islamic knowledge web application uniting the complete <strong>Holy Qur'an</strong>, multilingual <strong>Tafsir &amp; footnotes</strong>, <strong>40,465+ Prophetic Hadiths</strong> across classical &amp; encyclopedia sources, <strong>Qur'an reciters</strong>, <strong>lectures &amp; video programs</strong>, <strong>in-page PDF reading</strong>, and a universal <strong>Saved Archive</strong>.
+    A serene, ad-free Islamic knowledge web application uniting the complete <strong>Holy Qur'an</strong>, multilingual <strong>Tafsir &amp; footnotes</strong>, <strong>dedicated Qur'an &amp; Hadith PDF libraries</strong>, <strong>40,465+ Prophetic Hadiths</strong> across classical &amp; encyclopedia sources, <strong>global synchronized language &amp; Hinglish translation</strong>, <strong>Qur'an reciters</strong>, <strong>MP3/MP4 lectures</strong>, <strong>in-page PDF reading</strong>, and a universal <strong>Saved Archive</strong>.
   </p>
   <p>
     <strong>Live App:</strong> <a href="https://tafseel-al-quran.vercel.app">https://tafseel-al-quran.vercel.app</a><br />
@@ -19,21 +19,23 @@
 - [Overview](#overview)
 - [Screenshots](#screenshots)
 - [Core Features](#core-features)
+- [Unified Language & Hinglish Engine](#unified-language--hinglish-engine)
 - [Authentic API Integrations](#authentic-api-integrations)
+- [Clean Routing & SEO](#clean-routing--seo)
 - [Design System & Typography](#design-system--typography)
 - [Architecture & Project Structure](#architecture--project-structure)
 - [Tech Stack](#tech-stack)
 - [Getting Started](#getting-started)
 - [Author, Design & Contact](#author-design--contact)
-- [License](#license)
+- [License & Community](#license--community)
 
 ---
 
 ## Overview
 
-**Tafseel-al-Qur'an** is built as an open, distraction-free reading sanctuary for daily study and deeper Islamic scholarship. Instead of fragmenting Qur'an recitation, Tafsir, Hadith books, scholarly explanations, audio/video lectures, and downloadable PDFs across dozens of disconnected websites, Tafseel-al-Qur'an brings them together in a unified, responsive web application on a warm alabaster reading canvas (`#FDFBF7`).
+**Tafseel-al-Qur'an** is built as an open, distraction-free reading sanctuary for daily study and deeper Islamic scholarship. Rather than scattering Qur'an recitation, Tafsir, Hadith books, scholarly explanations, audio/video lectures, and downloadable PDFs across dozens of disconnected websites, Tafseel-al-Qur'an brings them together in a single responsive workspace set on a warm alabaster canvas (`#FDFBF7`).
 
-Every resource is fetched live from verified, authentic Islamic content APIs without advertisements, clutter, or paywalls. The app works seamlessly across desktop and mobile viewports—including step-by-step phone navigation-bar back button support, persistent audio playback, and inline multi-page PDF rendering directly inside the webpage.
+Every resource streams live from verified Islamic content APIs without advertisements, clutter, or paywalls. Language preferences stay synchronized across Qur'an, Hadith, Library, and Media—including a custom **Hinglish (Roman Hindi/Urdu)** transliteration engine and automatic RTL typography for Arabic, Urdu, and Persian—while inline **MP3**, **MP4**, and multi-page **PDF** previews open directly inside every view.
 
 ---
 
@@ -68,55 +70,55 @@ Every resource is fetched live from verified, authentic Islamic content APIs wit
 
 ## Core Features
 
-### 1. Noble Qur'an (`SurahDirectoryView` & `SurahView`)
-- **Complete 114 Surahs (6,236 Ayahs):** Browse all Surahs with Makkah/Madinah revelation classification, verse counts, Arabic script, English meanings, and instant search by name, meaning, Arabic title, or Surah number.
-- **Uthmani Script & Multilingual Translations:** High-legibility `Amiri` Arabic typography paired with 30+ multilingual translation and Tafsir editions via **QuranEnc** (including *Saheeh International*, *Rowwad Translation Center*, *Al-Mukhtasar Tafsir*, Urdu, French, Turkish, Indonesian, and more).
-- **Expandable Tafsir Footnotes:** Inline scholarly notes and explanations toggle directly beneath each verse.
-- **Verse-by-Verse & Full-Surah Audio:** Listen to individual ayahs or play an entire Surah continuously with Mishary Rashid Alafasy recitation audio via **Al-Quran Cloud**.
-- **Complete Qur'an PDF Editions on Home:** Direct access on the Home page to browse and download all 38+ full-Mushaf PDF editions with book cover previews (Full PDF, Mobile PDF, and Clean Text PDF).
+### 1. Noble Qur'an & Dedicated Qur'an PDFs (`SurahDirectoryView`, `SurahView`, `QuranPdfsView`)
+- **Complete 114 Surahs (6,236 Ayahs):** Browse all Surahs with Makki/Madani classification, verse counts, Uthmani Arabic script, English meanings, and instant filtering by name, meaning, Arabic title, or Surah number.
+- **Uthmani Script & Multilingual Translations:** High-legibility `Amiri` Arabic typography paired with 38+ QuranEnc editions (including *Saheeh International*, *Rowwad Translation Center*, *Al-Mukhtasar Tafsir*, *Urdu*, *French*, *Turkish*, *Indonesian*, *Hindi*, and **Hinglish**).
+- **Expandable Tafsir Footnotes:** Toggle scholarly ayah notes directly underneath each verse, and read translated Surah-level introductions.
+- **Verse-by-Verse & Full-Surah Audio:** Listen to individual ayahs or queue an entire Surah continuously with Mishary Rashid Alafasy recitations via **Al-Quran Cloud**.
+- **Dedicated Qur'an PDFs Library (`/surahs/pdfs`):** Browse and preview complete Mushaf editions from **QuranEnc** alongside **IslamHouse** *Qur'an Translations (PDF)*, *Qur'an Tafsir & Interpretation*, *Qur'an Sciences*, and *Noble Qur'an Editions*—all with inline multi-page PDF, MP3, and MP4 previews and end-of-Surah quick PDF links.
 
-### 2. Separated Dual Hadith Archive (`HadithView` & `Sidebar`)
+### 2. Dual Hadith Archive (`HadithView` & `Sidebar`)
 - **7 Canonical Classical Collections (40,465+ Hadiths via HadithAPI):**
-  - *Sahih al-Bukhari* (7,276 hadiths · 99 chapters)
+  - *Sahih Bukhari* (7,276 hadiths · 99 chapters)
   - *Sahih Muslim* (7,564 hadiths · 56 chapters)
   - *Jami' Al-Tirmidhi* (3,956 hadiths · 50 chapters)
   - *Sunan Abu Dawood* (5,274 hadiths · 43 chapters)
   - *Sunan Ibn-e-Majah* (4,341 hadiths · 39 chapters)
   - *Sunan An-Nasa'i* (5,761 hadiths · 52 chapters)
   - *Mishkat Al-Masabih* (6,293 hadiths · 29 chapters)
-  - Includes chapter filtering, authenticity status filter (`Sahih`, `Hasan`, `Da'eef`), search by Arabic/English text or Hadith number, plus Urdu translation alongside Arabic and English.
+  - Includes compiler metadata (`writerName`, compiler death year, expandable biography), multilingual chapter dropdowns, authenticity grade tabs (`All Grades`, `Sahih`, `Hasan`, `Da'eef`), per-page density controls (`25` / `50` / `100`), Arabic/Urdu/English search, and direct page jumping/appending.
 - **Encyclopedia & Authentic Explanations:**
-  - **HadeethEnc Encyclopedia:** 30+ languages, category explorer, narration grade, scholarly explanations, lessons/benefits (*hints*), and Arabic word meanings.
-  - **IslamHouse Sunnah Archive:** 1,271+ curated Sunnah materials with inline detail modals and downloadable attachments.
-  - **Risalat Al-Haramain Hadiths:** Prophetic narrations from the Presidency of Religious Affairs of the Two Holy Mosques.
-  - **All Hadith PDF Books:** Direct access to complete Bukhari, Muslim, Tirmidhi, and 160+ Hadith PDF books.
+  - **HadeethEnc Encyclopedia:** Explore 66 native languages with root and sub-category navigation, `hadeeth_intro`, Arabic originals (`hadeeth_ar`, `hadeeth_intro_ar`), narration grade, scholarly explanations, lessons/benefits (*hints*), vocabulary meanings, topic categories, and automatic fallback translation.
+  - **IslamHouse Sunnah Archive:** 1,271+ curated materials organized across 8 Sunnah categories and 8 format filters (*Books*, *Audio*, *Videos*, *Articles*, *Fatwas*, *Khutbahs*, *Posters*) with inline MP3/MP4/PDF previews, author credits, and detail modals.
+  - **Risalat Al-Haramain:** Switch between **Prophetic Hadiths** (native support for `ar`, `en`, `ur`, `fr`, `es`, `id`, `tr`, `bn`, `ru` with automatic translation fallback, grade, attribution, and benefits) and searchable **Scholarly Publications & Topics** (`/Api/content` & `/Api/search`).
+  - **All Hadith PDF Books:** Dedicated catalog of complete canonical PDF editions (*Bukhari*, *Muslim*, *Tirmidhi*, *Abu Dawood*, *An-Nasa'i*, *Ibn Majah*, *Mishkat*, *Riyad-us-Saliheen*) plus 160+ archive books with inline page-by-page PDF reading.
 
 ### 3. Multimedia Hub (`MediaView`)
-- **Qur'an Reciters:** Dedicated tabs for *Whole Qur'an Recitations*, *Teaching Qur'an (Children)*, and *Selected Qur'an Recitations* with track drawers and queue playback.
-- **Audio Lectures:** Multilingual MP3 lectures streamable directly in the persistent player bar.
-- **Video Programs:** Embedded HTML5 video player modal for Islamic lectures and educational programs.
-- **Viewport-Safe Language Selector:** Clean dropdown supporting dozens of world languages without horizontal screen overflow.
+- **Qur'an Reciters:** Dedicated tabs for *Whole Qur'an Recitations*, *Audio Lectures*, *Video Programs*, and an **All MP3 / MP4 / PDF Media** browser with file-type filters and instant search.
+- **Inline & Modal Previews:** Stream MP3 tracks in the persistent bottom player, watch MP4 videos directly in-card or in a focus modal, and preview attached PDFs without leaving the page.
+- **Global Language Synchronization:** Uses the shared `GlobalLanguagePicker` to switch content languages and translate media titles, descriptions, and attachments cleanly.
 
 ### 4. Islamic Library & In-Page PDF Reader (`LibraryView` & `InPagePdfViewer`)
 - **5 Curated Sections:** *Books & PDFs*, *Qur'an Tafseer* (Risalat Al-Haramain), *Articles*, *Fatwas*, and *Khutbahs*.
-- **In-Page PDF Rendering (`pdfjs-dist`):** Clicking **Read Inside Page** on any Khutbah, book, or PDF attachment renders **every page directly inside the webpage modal** (canvas-rendered via `pdfjs-dist` with zoom/page scrolling) instead of forcing users to leave the site, alongside optional direct PDF download.
+- **Inline On-Page Expansion & Canvas PDF Reader (`pdfjs-dist`):** Expand any entry directly in place to play attached MP3/MP4 files or open **Read All Pages**, rendering multi-page PDF documents via Mozilla `pdfjs-dist` with zoom and scroll controls.
 
 ### 5. Universal Persistent Saved Archive (`BookmarksView` & `useBookmarkStore`)
-- **Save Anything Across the Entire App:** Bookmark button available on:
-  - Individual **Qur'an Verses** (from both `SurahView` and the `PlayerBar`, preserving Tafsir footnotes)
-  - **Hadiths** (Classical Books, HadeethEnc full explanations/benefits, IslamHouse Sunnah, Risalat Al-Haramain)
-  - **Library Materials** (Books/PDFs, Tafseer, Articles, Fatwas, Khutbahs)
-  - **Media** (Qur'an Reciters, Audio Lectures, Video Programs)
-- **Origin Transparency:** Every saved entry clearly displays its exact source badge (`sourceLabel`, e.g., `Qur'an · Surah Al-Faatiha (1:1)` or `Hadith · Sahih Bukhari #1`), timestamp, and category filter (`All`, `Qur'an`, `Hadith`, `Library`, `Media`) with search.
-- **Tap to View Full Saved Data:** Opening any saved item opens a complete reader modal showing full Arabic text, translation, Tafsir/explanation notes, inline all-page PDF reader for PDF attachments, inline audio playback, or inline video player—plus a **one-tap "Open Original Source"** button that navigates straight back (and scrolls/highlights the exact saved Ayah in `SurahView`).
+- **Save Anything Across the App:** Bookmark individual **Qur'an Verses** (with preserved Tafsir footnotes), **Hadiths** (Classical Books, HadeethEnc, IslamHouse Sunnah, Risalat Al-Haramain), **Library Materials**, and **Media Items**.
+- **Source Badges & Instant Jump:** Filter saved entries by category (`All`, `Qur'an`, `Hadith`, `Library`, `Media`), inspect full content/audio/video/PDF inside a reader modal, or jump straight back to the exact original source (scrolling directly to saved ayahs).
 
-### 6. Persistent Audio Engine (`PlayerBar` & `useAudioStore`)
-- Persistent HTML5 audio bar anchored above mobile navigation and clean across desktop views.
-- Expandable full-screen Sanctuary Player with synced Arabic/translation verse tracking, footnotes drawer, queue manager, playback speed (`0.75x`, `1x`, `1.25x`, `1.5x`), repeat modes (`Off`, `Repeat All`, `Repeat One`), continuous vs. ayah-by-ayah playback, and volume slider.
+### 6. Persistent Audio Engine & Mobile Back Navigation (`PlayerBar`, `useAudioStore`, `useBackNavigation.ts`)
+- Persistent mini player bar with an expandable full-screen Sanctuary Player featuring synced Arabic/translation verses, footnotes drawer, playback queue, speed controls (`0.75x`–`1.5x`), repeat modes (`Off`, `Repeat All`, `Repeat One`), continuous vs. single-ayah playback, and volume control.
+- Synchronizes React tabs, open Surahs/Hadith books, expanded PlayerBar, and modals with browser `window.history` (`pushState` / `popstate`) so mobile hardware Back navigation steps backward cleanly one layer at a time.
 
-### 7. Native-Feel Mobile Back Navigation (`useBackNavigation.ts`)
-- Synchronizes React navigation tabs, open Surahs, open Hadith collections, expanded PlayerBar, and all detail/PDF/video modals with browser `window.history` (`replaceState`, `pushState`, and `popstate`).
-- Pressing the **phone navigation-bar Back button** steps backward **one screen at a time** (closing open modals/readers -> returning to Surah/Hadith list -> returning to previous tab -> Home) rather than abruptly closing the entire web app.
+---
+
+## Unified Language & Hinglish Engine
+
+Switching languages via `<GlobalLanguagePicker />` updates `appLanguage` in Zustand (`useAppStore`) and persists across reloads (`localStorage`):
+
+- **Synchronized Cross-Section Translation:** Automatically maps your selected language to **QuranEnc** editions, **HadeethEnc** (66 languages), **IslamHouse v3** (15 languages), and **Risalat Al-Haramain**, with cached chunked fallback translation (`translateBatchStrings` & `translateTextToLanguage` in `src/lib/hinglish.ts`) so **every visible line**—sidebars, tabs, filters, compiler bios, chapters, attachment labels, and hadith texts—updates consistently.
+- **Deterministic Hinglish Engine:** Converts Devanagari Hindi QuranEnc/HadeethEnc/IslamHouse/Risala texts into natural Roman Hindi/Urdu (**Hinglish**) using an Islamic glossary and right-to-left schwa deletion rules, alongside cached async Hinglish translation for English/Urdu sources.
+- **Automatic RTL Typography:** Automatically toggles `dir="rtl"` alignment across UI chrome, headings, filters, and texts for RTL languages (`ar`, `ur`, `fa`, `ps`, `prs`, `ug`, `ku`, `sd`, `he`, `yi`).
 
 ---
 
@@ -125,18 +127,22 @@ Every resource is fetched live from verified, authentic Islamic content APIs wit
 | Provider | Endpoint / Scope | Data Provided |
 | :--- | :--- | :--- |
 | **Al-Quran Cloud** | `https://api.alquran.cloud/v1` | 114 Surahs metadata, Uthmani Arabic script, Mishary Alafasy verse audio |
-| **QuranEnc** | `https://quranenc.com/api/v1` | 38+ multilingual translations, Al-Mukhtasar Tafsir, scholarly footnotes, Mushaf PDFs & covers |
-| **HadithAPI** | `https://hadithapi.com/api` | 40,465+ canonical Hadiths across 7 classical collections with chapters & Urdu/English/Arabic |
-| **HadeethEnc** | `https://hadeethenc.com/api/v1` | Categorized encyclopedia narrations in 30+ languages with explanations, lessons & vocabulary |
-| **IslamHouse v3** | `https://api3.islamhouse.com/v3` | Videos, MP3 Audio Lectures, Whole Qur'an Reciters, Books, Articles, Fatwas, Khutbahs & Sunnah |
-| **Risalat Al-Haramain** | `https://risala.prh.gov.sa` | Two Holy Mosques portal for Qur'an Tafseer, Hadiths, and searchable publications |
-| **Islamic Content Portal** | `https://dev.islamiccontent.org/` | Unified Islamic API directory reference |
+| **QuranEnc** | `https://quranenc.com/api/v1` | 38+ multilingual translations, Al-Mukhtasar Tafsir, scholarly footnotes, complete Mushaf PDFs |
+| **HadithAPI** | `https://hadithapi.com/api` | 40,465+ canonical Hadiths across 7 classical collections, compiler bios, chapters, grades, and Arabic/Urdu/English texts |
+| **HadeethEnc** | `https://hadeethenc.com/api/v1` | Categorized encyclopedia narrations in 66 languages with intros, Arabic originals, explanations, lessons, and word meanings |
+| **IslamHouse v3** | `https://api3.islamhouse.com/v3` | Sunnah category tree & format archives, Whole Qur'an Reciters, MP3 Audio Lectures, MP4 Videos, Books/PDFs, Articles, Fatwas & Khutbahs |
+| **Risalat Al-Haramain** | `https://risala.prh.gov.sa` | Two Holy Mosques multilingual Prophetic Hadiths, Qur'an Tafseer, and searchable scholarly publications (`/Api/content`, `/Api/search`) |
+
+---
+
+## Clean Routing & SEO
+
+- **Semantic SPA URLs (`src/lib/routes.ts`):** Clean deep-linking paths including `/`, `/surahs`, `/surahs/pdfs`, `/surah/:slug` (e.g. `/surah/18-al-kahf`), `/hadith`, `/hadith/:collection`, `/media`, `/library`, and `/saved`, with legacy query-parameter compatibility.
+- **Search & Rich Discovery:** Includes `public/robots.txt`, `public/sitemap.xml`, `public/site.webmanifest`, OpenGraph/Twitter social cards, Google Search Console verification meta tags, and Schema.org structured data (`index.html`).
 
 ---
 
 ## Design System & Typography
-
-Tafseel-al-Qur'an follows a calm, editorial manuscript aesthetic designed for long-form sacred reading:
 
 | Token | Value | Usage |
 | :--- | :--- | :--- |
@@ -158,14 +164,15 @@ Tafseel-al-Qur'an follows a calm, editorial manuscript aesthetic designed for lo
 
 ```text
 Tafseel-al-Qur'an/
-├── index.html                          # Entry HTML, metadata, OpenGraph & app favicon
+├── index.html                          # Entry HTML, SEO meta, OpenGraph, Schema.org JSON-LD & favicon
 ├── metadata.json                       # Application manifest metadata
 ├── package.json                        # Scripts & dependencies
 ├── tsconfig.json                       # TypeScript configuration
+├── vercel.json                         # Vercel SPA rewrite configuration
 ├── vite.config.ts                      # Vite + Tailwind v4 configuration
 ├── .env.example                        # Environment variable declarations
 ├── docs/
-│   └── screenshots/                    # Live desktop & mobile screenshots for README
+│   └── screenshots/                    # Desktop & mobile screenshots for README
 │       ├── home-hero.png
 │       ├── home-footer.png
 │       ├── surah-directory.png
@@ -176,36 +183,43 @@ Tafseel-al-Qur'an/
 │       ├── saved-view.png
 │       └── mobile-home.png
 ├── public/
-│   └── assets/aistudio/                # App icon / brand emblem assets
+│   ├── assets/aistudio/                # App emblem & brand assets
+│   ├── robots.txt                      # Search crawler directives
+│   ├── site.webmanifest                # Web app manifest
+│   └── sitemap.xml                     # Public URL sitemap
 └── src/
     ├── main.tsx                        # React 19 application bootstrap
-    ├── App.tsx                         # Root layout, desktop top nav, Home hero/FAQ/about/footer, History API router
+    ├── App.tsx                         # Root shell, desktop nav, Home hero/FAQ/about/footer, URL router
     ├── index.css                       # Tailwind v4 theme variables & font imports
     ├── lib/
-    │   ├── api.ts                      # Live API clients (Al-Quran Cloud, QuranEnc, HadeethEnc, IslamHouse, Risala)
-    │   ├── types.ts                    # TypeScript interfaces across Qur'an, Hadith, Media, Library & Audio
+    │   ├── api.ts                      # API clients (Al-Quran Cloud, QuranEnc, HadeethEnc, IslamHouse, Risala)
+    │   ├── hinglish.ts                 # Devanagari -> Hinglish engine, batch translator & RTL/language mappers
     │   ├── images.ts                   # Sanctuary & manuscript imagery helpers
-    │   └── useBackNavigation.ts        # Overlay & route history stack manager for phone back-button support
+    │   ├── routes.ts                   # Clean SPA path builder & URL parser (/surah/:slug, /hadith/:id, etc.)
+    │   ├── types.ts                    # TypeScript interfaces across Qur'an, Hadith, Media, Library & Audio
+    │   └── useBackNavigation.ts        # History API overlay stack manager for mobile back-button navigation
     ├── stores/
-    │   ├── useAppStore.ts              # Global active tab, Surah list, translation key, reciter & scroll target
-    │   ├── useAudioStore.ts            # Persistent audio queue, play/pause, repeat, speed & progress state
+    │   ├── useAppStore.ts              # Active tab, Surah state, persistent global language, reciter & scroll target
+    │   ├── useAudioStore.ts            # Persistent audio queue, playback state, speed, repeat & progress
     │   ├── useBookmarkStore.ts         # Persistent universal Saved Archive (localStorage + legacy migration)
-    │   └── useHadithStore.ts           # Classical & Encyclopedia Hadith collections, chapters, search & pagination
+    │   └── useHadithStore.ts           # Classical Hadith collections, writer metadata, chapters, grades & search
     └── components/
         ├── layout/
-        │   ├── Sidebar.tsx             # Hadith collection sidebar (desktop) & mobile drawer navigation
-        │   ├── BottomNav.tsx           # Mobile 6-tab bottom navigation bar
-        │   └── PlayerBar.tsx           # Persistent Spotify-style mini player + full-screen Sanctuary player
+        │   ├── BottomNav.tsx           # Mobile bottom navigation bar
+        │   ├── GlobalLanguagePicker.tsx# Unified persistent language & Hinglish selector across views
+        │   ├── PlayerBar.tsx           # Persistent mini player + full-screen Sanctuary audio player
+        │   └── Sidebar.tsx             # Hadith collection index sidebar (desktop) & localized mobile drawer
         ├── quran/
+        │   ├── BookmarksView.tsx       # Universal Saved Archive with category filters, modal & source jump
+        │   ├── HadithView.tsx          # Classical Books, HadeethEnc, IslamHouse Sunnah, Risala & Hadith PDFs
+        │   ├── QuranPdfsView.tsx       # Dedicated Complete Qur'an PDFs, Tafsir & Sciences archive (/surahs/pdfs)
         │   ├── SurahDirectoryView.tsx  # Searchable 114-Surah directory with Makki/Madani/PDF filters
-        │   ├── SurahView.tsx           # Verse-by-verse Qur'an reader, Tafsir footnotes, audio & ayah scroll target
-        │   ├── HadithView.tsx          # Classical Hadith Books, HadeethEnc, IslamHouse Sunnah, Risala & Hadith PDFs
-        │   └── BookmarksView.tsx       # Universal Saved Archive with source badges, full-content modal & source jump
+        │   └── SurahView.tsx           # Verse-by-verse Qur'an reader, Tafsir footnotes, Hinglish & audio
         ├── media/
-        │   └── MediaView.tsx           # Qur'an Reciters, MP3 Audio Lectures & Video Programs
+        │   └── MediaView.tsx           # Qur'an Reciters, Audio Lectures, Videos & unified MP3/MP4/PDF browser
         └── library/
-            ├── LibraryView.tsx         # Books & PDFs, Qur'an Tafseer, Articles, Fatwas & Khutbahs
-            └── InPagePdfViewer.tsx     # Multi-page canvas PDF reader powered by pdfjs-dist
+            ├── InPagePdfViewer.tsx     # Multi-page canvas PDF reader powered by pdfjs-dist
+            └── LibraryView.tsx         # Books & PDFs, Qur'an Tafseer, Articles, Fatwas & Khutbahs
 ```
 
 ---
@@ -213,9 +227,9 @@ Tafseel-al-Qur'an/
 ## Tech Stack
 
 - **Frontend Framework:** React 19 + TypeScript 5.8
-- **Build Tool:** Vite 6
+- **Build Tool:** Vite 6 (`@vitejs/plugin-react`)
 - **Styling:** Tailwind CSS v4 (`@tailwindcss/vite`)
-- **State Management:** Zustand 5 (with `persist` middleware for Saved items)
+- **State Management:** Zustand 5 (with `persist` middleware for Saved items & synchronized global language storage)
 - **Motion & Transitions:** Motion (`motion/react`)
 - **UI Primitives & Icons:** Radix UI (`@radix-ui/react-dropdown-menu`, `@radix-ui/react-scroll-area`, `@radix-ui/react-slider`) + Lucide React
 - **In-Page PDF Engine:** Mozilla PDF.js (`pdfjs-dist`)

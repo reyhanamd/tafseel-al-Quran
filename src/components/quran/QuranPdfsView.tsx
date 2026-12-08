@@ -13,7 +13,16 @@ import {
   Headphones,
   Loader2,
   Search,
+  Check,
+  Languages,
 } from "lucide-react";
+import {
+  translateTextToHinglish,
+  translateTextToLanguage,
+  APP_TRANSLATION_LANGUAGES,
+  ISLAMHOUSE_SUPPORTED_LANGS,
+  resolveIslamHouseLang,
+} from "@/lib/hinglish";
 import { useAppStore } from "@/stores/useAppStore";
 import { useHadithStore } from "@/stores/useHadithStore";
 import { useBookmarkStore } from "@/stores/useBookmarkStore";
@@ -27,21 +36,6 @@ import { InPagePdfViewer } from "@/components/library/InPagePdfViewer";
 import { APP_IMAGES } from "@/lib/images";
 
 type QuranPdfCategoryTab = "quranenc" | "translations" | "tafsir" | "sciences" | "noble";
-
-const QURAN_PDF_LANGUAGES = [
-  { code: "en", label: "English" },
-  { code: "ar", label: "العربية (Arabic)" },
-  { code: "ur", label: "اردو (Urdu)" },
-  { code: "fr", label: "Français" },
-  { code: "es", label: "Español" },
-  { code: "tr", label: "Türkçe" },
-  { code: "id", label: "Bahasa Indonesia" },
-  { code: "bn", label: "বাংলা (Bengali)" },
-  { code: "hi", label: "हिन्दी (Hindi)" },
-  { code: "de", label: "Deutsch" },
-  { code: "ru", label: "Русский" },
-  { code: "fa", label: "فارسی" },
-];
 
 const CATEGORY_MAP: Record<Exclude<QuranPdfCategoryTab, "quranenc">, { id: number; label: string }> = {
   translations: { id: 24767, label: "Qur'an Translations (PDF)" },
@@ -80,13 +74,22 @@ export const QuranPdfsView = () => {
     setActiveSurah,
     setDesktopTab,
     setMobileTab,
+    appLanguage,
+    setAppLanguage,
   } = useAppStore();
   const { isItemSaved, saveItem, removeSavedItem } = useBookmarkStore();
+  const language = resolveIslamHouseLang(appLanguage);
 
   const [sourceTab, setSourceTab] = useState<QuranPdfCategoryTab>("quranenc");
-  const [language, setLanguage] = useState("en");
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [langFilterQuranEnc, setLangFilterQuranEnc] = useState<string>("all");
+  const [langFilterQuranEnc, setLangFilterQuranEnc] = useState<string>(() =>
+    appLanguage === "en" ? "all" : appLanguage
+  );
+  const [hinglishOverrides, setHinglishOverrides] = useState<
+    Record<string, { title?: string; description?: string }>
+  >({});
+  const [loadingHinglishKeys, setLoadingHinglishKeys] = useState<Record<string, boolean>>({});
 
   // QuranEnc inline PDF preview state
   const [previewQuranEncPdf, setPreviewQuranEncPdf] = useState<{
@@ -121,6 +124,10 @@ export const QuranPdfsView = () => {
   }, [quranEditions.length, setQuranEditions]);
 
   useEffect(() => {
+    setLangFilterQuranEnc(appLanguage === "en" ? "all" : appLanguage);
+  }, [appLanguage]);
+
+  useEffect(() => {
     if (sourceTab === "quranenc") return;
     const catInfo = CATEGORY_MAP[sourceTab];
     let cancelled = false;
@@ -142,6 +149,39 @@ export const QuranPdfsView = () => {
       cancelled = true;
     };
   }, [sourceTab, language, ihPage]);
+
+  useEffect(() => {
+    if (
+      sourceTab === "quranenc" ||
+      ISLAMHOUSE_SUPPORTED_LANGS.has(appLanguage) ||
+      ihBooks.length === 0
+    ) {
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      for (const book of ihBooks) {
+        if (cancelled) return;
+        const hKey = `${appLanguage}-qpdf-${book.id}`;
+        if (hinglishOverrides[hKey]) continue;
+        const [tH, dH] = await Promise.all([
+          translateTextToLanguage(book.title, appLanguage, "en"),
+          book.description
+            ? translateTextToLanguage(book.description, appLanguage, "en")
+            : Promise.resolve(""),
+        ]);
+        if (!cancelled) {
+          setHinglishOverrides((prev) => ({
+            ...prev,
+            [hKey]: { title: tH || undefined, description: dH || undefined },
+          }));
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [sourceTab, appLanguage, ihBooks]);
 
   const handleAppendNextPage = async () => {
     if (sourceTab === "quranenc" || ihPage >= ihTotalPages || loadingMoreIh) return;
@@ -172,13 +212,11 @@ export const QuranPdfsView = () => {
     setOpenKey(key);
     setActiveInlinePreviewUrl(null);
 
-    if (!expandedDetails[key]) {
+    if (!expandedDetails[key] || language === "hinglish") {
       setLoadingKey(key);
       try {
-        const detail = await fetchIslamHouseItemDetails(
-          book.id,
-          book.source_language || language
-        );
+        const reqLang = language === "hinglish" ? "hinglish" : book.source_language || language;
+        const detail = await fetchIslamHouseItemDetails(book.id, reqLang);
         if (detail) {
           setExpandedDetails((prev) => ({ ...prev, [key]: detail }));
           const firstPdf = detail.attachments?.find(isPdfAtt);
@@ -194,6 +232,32 @@ export const QuranPdfsView = () => {
       if (firstPdf) {
         setActiveInlinePreviewUrl(firstPdf.url);
       }
+    }
+  };
+
+  const handleToggleHinglish = async (
+    key: string,
+    buildTranslation: () => Promise<{ title?: string; description?: string }>
+  ) => {
+    if (hinglishOverrides[key]) {
+      setHinglishOverrides((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+      return;
+    }
+    if (loadingHinglishKeys[key]) return;
+    setLoadingHinglishKeys((prev) => ({ ...prev, [key]: true }));
+    try {
+      const translated = await buildTranslation();
+      setHinglishOverrides((prev) => ({ ...prev, [key]: translated }));
+    } finally {
+      setLoadingHinglishKeys((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
     }
   };
 
@@ -289,8 +353,13 @@ export const QuranPdfsView = () => {
   ).sort();
 
   const filteredQuranEnc = quranPdfEditions.filter((ed) => {
-    if (langFilterQuranEnc !== "all" && ed.language_iso_code.toLowerCase() !== langFilterQuranEnc) {
-      return false;
+    if (langFilterQuranEnc !== "all") {
+      const iso = ed.language_iso_code.toLowerCase();
+      if (langFilterQuranEnc === "hinglish") {
+        if (iso !== "hi") return false;
+      } else if (iso !== langFilterQuranEnc) {
+        return false;
+      }
     }
     if (!normalizedQuery) return true;
     return (
@@ -307,6 +376,16 @@ export const QuranPdfsView = () => {
           (b.description || "").toLowerCase().includes(normalizedQuery)
       )
     : ihBooks;
+
+  const activeQuranPdfLangLabel =
+    sourceTab === "quranenc"
+      ? langFilterQuranEnc === "all"
+        ? `All Languages (${availableQuranEncLangs.length})`
+        : langFilterQuranEnc === "hinglish"
+        ? "Hinglish (Roman Hindi)"
+        : langFilterQuranEnc.toUpperCase()
+      : APP_TRANSLATION_LANGUAGES.find((l) => l.code === appLanguage)?.label ||
+        appLanguage.toUpperCase();
 
   return (
     <div className="flex-1 overflow-y-auto bg-brand-background pb-60 md:pb-48">
@@ -395,43 +474,89 @@ export const QuranPdfsView = () => {
               />
             </div>
 
-            {sourceTab === "quranenc" ? (
-              <div className="flex items-center gap-2 shrink-0">
-                <Globe size={14} className="text-brand-accent shrink-0" />
-                <select
-                  aria-label="Filter QuranEnc PDF language"
-                  value={langFilterQuranEnc}
-                  onChange={(e) => setLangFilterQuranEnc(e.target.value)}
-                  className="bg-transparent border-b border-stone-200 focus:border-brand-accent py-1.5 text-xs font-medium text-stone-800 outline-none uppercase"
-                >
-                  <option value="all">All Languages ({availableQuranEncLangs.length})</option>
-                  {availableQuranEncLangs.map((code) => (
-                    <option key={code} value={code}>
-                      {code.toUpperCase()}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2 shrink-0">
-                <Globe size={14} className="text-brand-accent shrink-0" />
-                <select
-                  aria-label="Select Qur'an PDF library language"
-                  value={language}
-                  onChange={(e) => {
-                    setLanguage(e.target.value);
-                    setIhPage(1);
-                  }}
-                  className="bg-transparent border-b border-stone-200 focus:border-brand-accent py-1.5 text-xs font-medium text-stone-800 outline-none"
-                >
-                  {QURAN_PDF_LANGUAGES.map((l) => (
-                    <option key={l.code} value={l.code}>
-                      {l.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                aria-label="Select Qur'an PDF language"
+                onClick={() => setLangMenuOpen((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-700 hover:text-brand-accent border-b border-stone-200 pb-0.5 transition-colors max-w-[165px]"
+              >
+                <Globe size={13} className="text-brand-accent shrink-0" />
+                <span className="truncate">{activeQuranPdfLangLabel}</span>
+                <ChevronDown
+                  size={12}
+                  className={`shrink-0 transition-transform duration-200 ${langMenuOpen ? "rotate-180" : ""}`}
+                />
+              </button>
+
+              {langMenuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setLangMenuOpen(false)}
+                    aria-hidden="true"
+                  />
+                  <div className="absolute right-0 top-full mt-1.5 z-50 w-56 max-w-[calc(100vw-2.5rem)] max-h-[60vh] overflow-y-auto bg-brand-background rounded-xl shadow-xl border border-stone-200/90 py-1 px-1 divide-y divide-stone-200/50">
+                    {sourceTab === "quranenc" ? (
+                      [
+                        { code: "all", label: `All Languages (${availableQuranEncLangs.length})` },
+                        { code: "hinglish", label: "Hinglish (Roman Hindi)" },
+                        ...availableQuranEncLangs.map((code) => ({
+                          code,
+                          label: code.toUpperCase(),
+                        })),
+                      ].map((opt) => {
+                        const selected = opt.code === langFilterQuranEnc;
+                        return (
+                          <button
+                            key={opt.code}
+                            type="button"
+                            onClick={() => {
+                              setLangFilterQuranEnc(opt.code);
+                              if (opt.code !== "all") {
+                                setAppLanguage(opt.code);
+                              }
+                              setLangMenuOpen(false);
+                            }}
+                            className={`w-full px-3 py-2 flex items-center justify-between gap-2 text-xs rounded-lg transition-colors text-left ${
+                              selected
+                                ? "bg-brand-accent/[0.08] font-semibold text-stone-900"
+                                : "text-stone-700 hover:bg-stone-900/[0.04]"
+                            }`}
+                          >
+                            <span className="truncate">{opt.label}</span>
+                            {selected && <Check size={14} className="text-brand-accent shrink-0" />}
+                          </button>
+                        );
+                      })
+                    ) : (
+                      APP_TRANSLATION_LANGUAGES.map((l) => {
+                        const selected = l.code === appLanguage;
+                        return (
+                          <button
+                            key={l.code}
+                            type="button"
+                            onClick={() => {
+                              setAppLanguage(l.code);
+                              setIhPage(1);
+                              setLangMenuOpen(false);
+                            }}
+                            className={`w-full px-3 py-2 flex items-center justify-between gap-2 text-xs rounded-lg transition-colors text-left ${
+                              selected
+                                ? "bg-brand-accent/[0.08] font-semibold text-stone-900"
+                                : "text-stone-700 hover:bg-stone-900/[0.04]"
+                            }`}
+                          >
+                            <span className="truncate">{l.label}</span>
+                            {selected && <Check size={14} className="text-brand-accent shrink-0" />}
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </div>
 
@@ -447,6 +572,9 @@ export const QuranPdfsView = () => {
                 const primaryPdfUrl = ed.pdf_url || ed.pdf_mobile_url || ed.pdf_pure_url || "";
                 const isPreviewing = previewQuranEncPdf?.key === ed.key;
                 const saved = isItemSaved(`quran-pdf-qenc-${ed.key}`);
+                const hKey = `qenc-${ed.key}`;
+                const hOver = hinglishOverrides[hKey];
+                const hTranslating = Boolean(loadingHinglishKeys[hKey]);
                 return (
                   <article key={ed.key} className="py-6 space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
@@ -470,15 +598,45 @@ export const QuranPdfsView = () => {
                             </span>
                           </div>
                           <h2 className="font-playfair text-lg md:text-xl font-bold text-stone-900">
-                            {ed.title}
+                            {hOver?.title || ed.title}
                           </h2>
-                          {ed.description && (
+                          {(hOver?.description || ed.description) && (
                             <p className="text-xs text-stone-500 line-clamp-2 max-w-2xl">
-                              {ed.description}
+                              {hOver?.description || ed.description}
                             </p>
                           )}
 
                           <div className="pt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleToggleHinglish(hKey, async () => {
+                                  const srcLang: "en" | "ur" | "ar" =
+                                    ed.language_iso_code.toLowerCase() === "ar"
+                                      ? "ar"
+                                      : ed.language_iso_code.toLowerCase() === "ur"
+                                      ? "ur"
+                                      : "en";
+                                  const [tH, dH] = await Promise.all([
+                                    translateTextToHinglish(ed.title, srcLang),
+                                    ed.description
+                                      ? translateTextToHinglish(ed.description, srcLang)
+                                      : Promise.resolve(""),
+                                  ]);
+                                  return { title: tH || undefined, description: dH || undefined };
+                                })
+                              }
+                              className={`inline-flex items-center gap-1 font-semibold transition-colors ${
+                                hOver ? "text-brand-accent" : "text-stone-500 hover:text-brand-accent"
+                              }`}
+                            >
+                              {hTranslating ? (
+                                <Loader2 size={12} className="animate-spin text-brand-accent" />
+                              ) : (
+                                <Languages size={12} />
+                              )}
+                              <span>{hOver ? "Original" : "Hinglish"}</span>
+                            </button>
                             {primaryPdfUrl && (
                               <button
                                 type="button"
@@ -645,10 +803,13 @@ export const QuranPdfsView = () => {
             <div className="divide-y divide-stone-200/70">
               {filteredIhBooks.map((book) => {
                 const key = `${language}-${book.id}`;
+                const hKey = `${appLanguage}-qpdf-${book.id}`;
                 const isOpen = openKey === key;
                 const detail = expandedDetails[key];
                 const isLoadingThis = loadingKey === key;
                 const saved = isItemSaved(`quran-pdf-ih-${book.id}`);
+                const hOver = hinglishOverrides[hKey] || hinglishOverrides[key];
+                const hTranslating = Boolean(loadingHinglishKeys[hKey] || loadingHinglishKeys[key]);
 
                 return (
                   <article key={book.id} className="py-6 space-y-4">
@@ -674,11 +835,11 @@ export const QuranPdfsView = () => {
                             {(book.num_attachments || 1) !== 1 ? "s" : ""}
                           </p>
                           <h2 className="font-playfair text-lg md:text-xl font-bold text-stone-900 group-hover:text-brand-accent transition-colors">
-                            {book.title}
+                            {hOver?.title || book.title}
                           </h2>
-                          {book.description && (
+                          {(hOver?.description || book.description) && (
                             <p className="text-sm text-stone-600 line-clamp-2 max-w-3xl">
-                              {book.description}
+                              {hOver?.description || book.description}
                             </p>
                           )}
                         </div>
@@ -690,6 +851,35 @@ export const QuranPdfsView = () => {
                           {isOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
                         </span>
                       </button>
+
+                      {language !== "hinglish" && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleToggleHinglish(key, async () => {
+                              const srcLang: "en" | "ur" | "ar" =
+                                language === "ar" ? "ar" : language === "ur" ? "ur" : "en";
+                              const [tH, dH] = await Promise.all([
+                                translateTextToHinglish(book.title, srcLang),
+                                book.description
+                                  ? translateTextToHinglish(book.description, srcLang)
+                                  : Promise.resolve(""),
+                              ]);
+                              return { title: tH || undefined, description: dH || undefined };
+                            })
+                          }
+                          aria-label="Translate PDF book info to Hinglish"
+                          className={`p-1.5 transition-colors shrink-0 ${
+                            hOver ? "text-brand-accent" : "text-stone-400 hover:text-brand-accent"
+                          }`}
+                        >
+                          {hTranslating ? (
+                            <Loader2 size={14} className="animate-spin text-brand-accent" />
+                          ) : (
+                            <Languages size={14} />
+                          )}
+                        </button>
+                      )}
 
                       <button
                         type="button"

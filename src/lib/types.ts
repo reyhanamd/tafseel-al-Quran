@@ -62,6 +62,7 @@ export interface HadeethEncDetail {
   id: string;
   title: string;
   hadeeth: string;
+  hadeeth_intro?: string;
   attribution: string;
   grade: string;
   explanation: string;
@@ -70,6 +71,13 @@ export interface HadeethEncDetail {
   translations?: string[];
   words_meanings?: Array<{ word: string; meaning: string }>;
   reference?: string;
+  hadeeth_ar?: string;
+  hadeeth_intro_ar?: string;
+  explanation_ar?: string;
+  hints_ar?: string[];
+  words_meanings_ar?: Array<{ word: string; meaning: string }>;
+  attribution_ar?: string;
+  grade_ar?: string;
 }
 
 export interface IslamHouseAttachment {
@@ -176,6 +184,10 @@ export interface RisalaHadithItem {
   grade: string | null;
   explanation: string | null;
   hints: string | null;
+  created_at?: string;
+  updated_at?: string;
+  hadeeth_without_tashkeel?: string | null;
+  is_featured?: boolean | number;
 }
 
 export interface RisalaContentItem {
@@ -185,7 +197,33 @@ export interface RisalaContentItem {
   name_ar?: string;
   description_ar?: string;
   image?: string | null;
-  attachments?: string | null;
+  image_url?: string | null;
+  locale?: string;
+  lang_original_name?: string;
+  avg_rating?: number;
+  impression_count?: number;
+  content_type?: string | { id?: number; name?: string; title?: string } | null;
+  categories?: Array<{ id: number; name: string }>;
+  authors?: Array<{ id: number; name?: string; title?: string; description?: string | null }>;
+  topics?: Array<{ id: number; name: string }>;
+  translations?: Array<{
+    id: number;
+    locale: string;
+    name?: string;
+    languages?: { original_name?: string; name_en?: string };
+  }>;
+  attachments?:
+    | Array<{
+        url?: string;
+        file?: string;
+        name?: string;
+        title?: string;
+        type?: string;
+        extension_type?: string;
+        size?: string;
+      }>
+    | string
+    | null;
 }
 
 export interface AudioTrack {

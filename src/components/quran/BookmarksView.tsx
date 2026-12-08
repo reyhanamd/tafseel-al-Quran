@@ -16,7 +16,11 @@ import {
   Play,
   MapPin,
   Search,
+  Languages,
+  Loader2,
 } from 'lucide-react';
+import { translateTextToHinglish, translateTextToLanguage } from '@/lib/hinglish';
+import { GlobalLanguagePicker } from '@/components/layout/GlobalLanguagePicker';
 import {
   useBookmarkStore,
   SavedEntry,
@@ -65,6 +69,7 @@ export const BookmarksView = () => {
     setDesktopTab,
     setMobileTab,
     quranTranslationKey,
+    appLanguage,
   } = useAppStore();
   const { activeCollectionId, fetchCollectionData } = useHadithStore();
   const { playTrackList } = useAudioStore();
@@ -73,6 +78,10 @@ export const BookmarksView = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedItem, setSelectedItem] = useState<SavedEntry | null>(null);
   const [activePdfUrl, setActivePdfUrl] = useState<string | null>(null);
+  const [hinglishOverrides, setHinglishOverrides] = useState<
+    Record<string, { title?: string; body?: string; extra?: string }>
+  >({});
+  const [loadingHinglishId, setLoadingHinglishId] = useState<string | null>(null);
 
   // Sync phone back button with the Saved item detail modal
   useEffect(() => {
@@ -109,6 +118,81 @@ export const BookmarksView = () => {
     setSelectedItem(entry);
     const pdfAtt = entry.navPayload.attachments?.find(isPdfAttachment);
     setActivePdfUrl(pdfAtt ? pdfAtt.url : null);
+  };
+
+  // Auto-translate visible saved entries when global appLanguage is non-English
+  useEffect(() => {
+    if (appLanguage === 'en' || savedItems.length === 0) return;
+    let cancelled = false;
+    (async () => {
+      for (const entry of savedItems.slice(0, 30)) {
+        if (cancelled) return;
+        const key = `${appLanguage}-${entry.id}`;
+        const existing = hinglishOverrides[key];
+        const needsExtra = Boolean(selectedItem?.id === entry.id && entry.extraNotes && !existing?.extra);
+        if (existing && !needsExtra) continue;
+
+        const lang = entry.navPayload.language;
+        const srcLang: 'en' | 'ur' | 'ar' =
+          lang === 'ar' ? 'ar' : lang === 'ur' ? 'ur' : 'en';
+        const [tH, bH, eH] = await Promise.all([
+          existing?.title ? Promise.resolve(existing.title) : translateTextToLanguage(entry.title, appLanguage, srcLang),
+          existing?.body
+            ? Promise.resolve(existing.body)
+            : entry.bodyText
+            ? translateTextToLanguage(entry.bodyText, appLanguage, srcLang)
+            : Promise.resolve(''),
+          selectedItem?.id === entry.id && entry.extraNotes && !existing?.extra
+            ? translateTextToLanguage(entry.extraNotes, appLanguage, srcLang)
+            : Promise.resolve(existing?.extra || ''),
+        ]);
+        if (!cancelled) {
+          setHinglishOverrides((prev) => ({
+            ...prev,
+            [key]: {
+              title: tH || undefined,
+              body: bH || undefined,
+              extra: eH || undefined,
+            },
+          }));
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [appLanguage, savedItems, selectedItem?.id]);
+
+  const handleToggleHinglish = async (entry: SavedEntry) => {
+    if (hinglishOverrides[entry.id]) {
+      setHinglishOverrides((prev) => {
+        const next = { ...prev };
+        delete next[entry.id];
+        return next;
+      });
+      return;
+    }
+    if (loadingHinglishId === entry.id) return;
+    setLoadingHinglishId(entry.id);
+    try {
+      const lang = entry.navPayload.language;
+      const srcLang: 'en' | 'ur' | 'ar' = lang === 'ar' ? 'ar' : lang === 'ur' ? 'ur' : 'en';
+      const [tH, bH, eH] = await Promise.all([
+        translateTextToHinglish(entry.title, srcLang),
+        entry.bodyText ? translateTextToHinglish(entry.bodyText, srcLang) : Promise.resolve(''),
+        entry.extraNotes ? translateTextToHinglish(entry.extraNotes, srcLang) : Promise.resolve(''),
+      ]);
+      setHinglishOverrides((prev) => ({
+        ...prev,
+        [entry.id]: {
+          title: tH || undefined,
+          body: bH || undefined,
+          extra: eH || undefined,
+        },
+      }));
+    } finally {
+      setLoadingHinglishId(null);
+    }
   };
 
   const handleGoToOriginalSource = async (entry: SavedEntry) => {
@@ -247,9 +331,12 @@ export const BookmarksView = () => {
                 Your Saved Items
               </h1>
             </div>
-            <span className="text-xs font-mono text-stone-400 tabular-nums shrink-0">
-              {savedItems.length} {savedItems.length === 1 ? 'Item' : 'Items'}
-            </span>
+            <div className="flex items-center gap-4 shrink-0">
+              <GlobalLanguagePicker />
+              <span className="text-xs font-mono text-stone-400 tabular-nums">
+                {savedItems.length} {savedItems.length === 1 ? 'Item' : 'Items'}
+              </span>
+            </div>
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -334,6 +421,10 @@ export const BookmarksView = () => {
                 day: 'numeric',
                 year: 'numeric',
               });
+              const eOver =
+                appLanguage === 'en'
+                  ? hinglishOverrides[entry.id]
+                  : hinglishOverrides[`${appLanguage}-${entry.id}`];
 
               return (
                 <article key={entry.id} className="py-6 space-y-3 group">
@@ -353,7 +444,7 @@ export const BookmarksView = () => {
                       </div>
 
                       <h2 className="font-playfair text-lg sm:text-xl font-bold text-stone-900 group-hover:text-brand-accent transition-colors">
-                        {entry.title}
+                        {eOver?.title || entry.title}
                       </h2>
 
                       {entry.subtitle && (
@@ -387,9 +478,9 @@ export const BookmarksView = () => {
                       </p>
                     )}
 
-                    {entry.bodyText && (
+                    {(eOver?.body || entry.bodyText) && (
                       <p className="text-sm text-stone-600 leading-relaxed line-clamp-3">
-                        {entry.bodyText}
+                        {eOver?.body || entry.bodyText}
                       </p>
                     )}
 
@@ -413,7 +504,13 @@ export const BookmarksView = () => {
       </div>
 
       {/* Complete Saved Data Reader Modal */}
-      {selectedItem && (
+      {selectedItem && (() => {
+        const sOver =
+          appLanguage === 'en'
+            ? hinglishOverrides[selectedItem.id]
+            : hinglishOverrides[`${appLanguage}-${selectedItem.id}`];
+        const sTranslating = loadingHinglishId === selectedItem.id;
+        return (
         <div
           className="fixed inset-0 z-[90] bg-stone-950/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
           onClick={closeModalFromUI}
@@ -432,7 +529,7 @@ export const BookmarksView = () => {
                   <span>Saved from: {selectedItem.sourceLabel}</span>
                 </div>
                 <h2 className="font-playfair text-xl sm:text-2xl font-bold text-stone-900">
-                  {selectedItem.title}
+                  {sOver?.title || selectedItem.title}
                 </h2>
                 {selectedItem.subtitle && (
                   <p className="text-xs font-medium text-stone-500">
@@ -450,7 +547,7 @@ export const BookmarksView = () => {
               </button>
             </div>
 
-            {/* Action Bar: Open Original Source & Play Audio */}
+            {/* Action Bar: Open Original Source, Hinglish & Play Audio */}
             <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-stone-200/60">
               <button
                 type="button"
@@ -462,6 +559,22 @@ export const BookmarksView = () => {
               </button>
 
               <div className="flex items-center gap-4">
+                {appLanguage === 'en' && (
+                  <button
+                    type="button"
+                    onClick={() => handleToggleHinglish(selectedItem)}
+                    className={`inline-flex items-center gap-1.5 text-xs font-semibold transition-colors ${
+                      sOver ? 'text-brand-accent' : 'text-stone-600 hover:text-brand-accent'
+                    }`}
+                  >
+                    {sTranslating ? (
+                      <Loader2 size={13} className="animate-spin text-brand-accent" />
+                    ) : (
+                      <Languages size={13} />
+                    )}
+                    <span>{sOver ? 'Original' : 'Hinglish'}</span>
+                  </button>
+                )}
                 {(selectedItem.navPayload.audioUrl ||
                   selectedItem.navPayload.attachments?.some((a) =>
                     a.extension_type?.toLowerCase().includes('mp3') ||
@@ -515,25 +628,25 @@ export const BookmarksView = () => {
             )}
 
             {/* Full Translated / Body Text */}
-            {selectedItem.bodyText && (
+            {(sOver?.body || selectedItem.bodyText) && (
               <div className="space-y-1.5">
                 <p className="text-[11px] font-mono uppercase tracking-wider text-stone-400">
-                  Full Text
+                  {sOver?.body ? `${appLanguage.toUpperCase()} Translation` : 'Full Text'}
                 </p>
                 <p className="text-sm sm:text-base text-stone-700 leading-relaxed whitespace-pre-line">
-                  {selectedItem.bodyText}
+                  {sOver?.body || selectedItem.bodyText}
                 </p>
               </div>
             )}
 
             {/* Extra Notes (Tafsir Footnotes / Scholarly Explanation / Urdu / Benefits) */}
-            {selectedItem.extraNotes && (
+            {(sOver?.extra || selectedItem.extraNotes) && (
               <div className="pt-4 border-t border-stone-200/70 space-y-2">
                 <p className="text-[11px] font-mono uppercase tracking-wider text-brand-accent">
                   Notes, Tafsir &amp; Explanation
                 </p>
                 <p className="text-sm text-stone-600 leading-relaxed whitespace-pre-line">
-                  {selectedItem.extraNotes}
+                  {sOver?.extra || selectedItem.extraNotes}
                 </p>
               </div>
             )}
@@ -598,7 +711,8 @@ export const BookmarksView = () => {
               )}
           </div>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 };

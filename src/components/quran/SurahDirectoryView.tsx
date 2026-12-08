@@ -18,6 +18,8 @@ import {
 } from "@/lib/api";
 import { getSurahHref } from "@/lib/routes";
 import { Surah } from "@/lib/types";
+import { GlobalLanguagePicker } from "@/components/layout/GlobalLanguagePicker";
+import { translateTextToLanguage } from "@/lib/hinglish";
 
 type DirectoryTab = "All" | "Meccan" | "Medinan";
 
@@ -35,6 +37,7 @@ export const SurahDirectoryView = () => {
     setIsLoading,
     setDesktopTab,
     setMobileTab,
+    appLanguage,
     quranTranslationKey,
     quranEditions,
     setQuranEditions,
@@ -45,6 +48,7 @@ export const SurahDirectoryView = () => {
     return new URLSearchParams(window.location.search).get("q") || "";
   });
   const [activeTab, setActiveTab] = useState<DirectoryTab>("All");
+  const [dirTranslations, setDirTranslations] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (surahsList.length === 0) {
@@ -106,32 +110,69 @@ export const SurahDirectoryView = () => {
     );
   });
 
+  const targetIso = appLanguage === "hinglish" ? "hi" : appLanguage;
   const quranPdfEditions = quranEditions.filter((ed) => ed.pdf_url || ed.pdf_pure_url);
   const featuredQuranPdf =
-    quranPdfEditions.find((ed) => ed.key === "english_rwwad") || quranPdfEditions[0];
+    quranPdfEditions.find((ed) => ed.language_iso_code.toLowerCase() === targetIso) ||
+    quranPdfEditions.find((ed) => ed.key === "english_rwwad") ||
+    quranPdfEditions[0];
+
+  const tDir = (text: string) =>
+    appLanguage === "en" ? text : dirTranslations[`${appLanguage}|${text}`] || text;
+
+  useEffect(() => {
+    if (appLanguage === "en") return;
+    let cancelled = false;
+    const phrases = [
+      "Select a Surah to Read",
+      "Browse all 114 Surahs with Uthmani script, verse-by-verse audio, and Tafsir footnotes.",
+      "Complete Qur'an & Surah PDFs",
+      "Preview inside page or download complete 114-Surah Mushafs, translations, Tafsir, and Qur'an Sciences in PDF across 38+ languages.",
+      ...filteredSurahs.slice(0, 24).map((s) => s.englishNameTranslation),
+    ];
+    (async () => {
+      for (const phrase of phrases) {
+        if (cancelled) return;
+        const cacheKey = `${appLanguage}|${phrase}`;
+        if (dirTranslations[cacheKey]) continue;
+        const translated = await translateTextToLanguage(phrase, appLanguage, "en");
+        if (!cancelled && translated) {
+          setDirTranslations((prev) =>
+            prev[cacheKey] ? prev : { ...prev, [cacheKey]: translated }
+          );
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [appLanguage, normalizedQuery, activeTab, surahsList.length]);
 
   return (
     <div className="flex-1 overflow-y-auto bg-brand-background pb-60 md:pb-48">
       <div className="max-w-4xl mx-auto px-6 md:px-10 pt-8 md:pt-12">
         {/* Clean Editorial Header */}
         <div className="pb-6 border-b border-stone-200/80">
-          <button
-            type="button"
-            onClick={handleBackHome}
-            className="inline-flex items-center gap-2 text-xs font-medium text-stone-500 hover:text-brand-accent transition-colors mb-5"
-          >
-            <ArrowLeft size={15} />
-            <span>Back to Home</span>
-          </button>
+          <div className="flex items-center justify-between gap-4 mb-5">
+            <button
+              type="button"
+              onClick={handleBackHome}
+              className="inline-flex items-center gap-2 text-xs font-medium text-stone-500 hover:text-brand-accent transition-colors"
+            >
+              <ArrowLeft size={15} />
+              <span>Back to Home</span>
+            </button>
+            <GlobalLanguagePicker />
+          </div>
 
           <p className="font-amiri text-2xl text-brand-accent mb-1">القرآن الكريم</p>
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
               <h1 className="font-playfair text-3xl md:text-4xl font-bold text-stone-900 tracking-tight">
-                Select a Surah to Read
+                {tDir("Select a Surah to Read")}
               </h1>
               <p className="text-sm text-stone-500 mt-1">
-                Browse all 114 Surahs with Uthmani script, verse-by-verse audio, and Tafsir footnotes.
+                {tDir("Browse all 114 Surahs with Uthmani script, verse-by-verse audio, and Tafsir footnotes.")}
               </p>
             </div>
             <span className="text-xs font-mono text-stone-400 tabular-nums shrink-0">
@@ -238,7 +279,7 @@ export const SurahDirectoryView = () => {
                           {surah.englishName}
                         </span>
                         <span className="text-xs text-stone-500">
-                          {surah.englishNameTranslation}
+                          {tDir(surah.englishNameTranslation)}
                         </span>
                       </div>
                       <p className="text-[11px] font-mono text-stone-400 uppercase tracking-wider mt-0.5">
@@ -269,10 +310,10 @@ export const SurahDirectoryView = () => {
                     Qur&apos;an PDFs &amp; Offline Editions
                   </p>
                   <h2 className="font-playfair text-xl font-bold text-stone-900 mt-0.5">
-                    Complete Qur&apos;an &amp; Surah PDFs
+                    {tDir("Complete Qur'an & Surah PDFs")}
                   </h2>
                   <p className="text-xs text-stone-500 mt-1">
-                    Preview inside page or download complete 114-Surah Mushafs, translations, Tafsir, and Qur&apos;an Sciences in PDF across 38+ languages.
+                    {tDir("Preview inside page or download complete 114-Surah Mushafs, translations, Tafsir, and Qur'an Sciences in PDF across 38+ languages.")}
                   </p>
                 </div>
                 <a

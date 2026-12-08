@@ -18,6 +18,7 @@ import {
   Bookmark,
   X,
   Loader2,
+  Languages,
 } from 'lucide-react';
 import * as Slider from '@radix-ui/react-slider';
 import { motion, AnimatePresence } from 'motion/react';
@@ -25,6 +26,8 @@ import { useAudioStore } from '@/stores/useAudioStore';
 import { useBookmarkStore } from '@/stores/useBookmarkStore';
 import { useAppStore } from '@/stores/useAppStore';
 import { useHadithStore } from '@/stores/useHadithStore';
+import { fetchSurahAyahs } from '@/lib/api';
+import { translateTextToLanguage } from '@/lib/hinglish';
 import { pushBackOverlay, dismissBackOverlay, clearOverlayEntryWithoutBack } from '@/lib/useBackNavigation';
 
 function formatTime(seconds: number): string {
@@ -66,7 +69,8 @@ export const PlayerBar = () => {
   } = useAudioStore();
 
   const { isBookmarked, addBookmark, removeBookmark } = useBookmarkStore();
-  const { activeSurah, mobileTab, desktopTab } = useAppStore();
+  const { activeSurah, mobileTab, desktopTab, appLanguage, setAppLanguage, quranTranslationKey } =
+    useAppStore();
   const { activeCollectionId } = useHadithStore();
   const isHomePage = !activeSurah && !activeCollectionId && mobileTab === 'discover';
 
@@ -93,9 +97,74 @@ export const PlayerBar = () => {
   const [rightPanelTab, setRightPanelTab] = useState<'lyrics' | 'queue'>('lyrics');
   const [mobileView, setMobileView] = useState<'cover' | 'lyrics' | 'queue'>('cover');
   const activeLyricsRef = useRef<HTMLButtonElement | null>(null);
+  const isHinglishActive = appLanguage === 'hinglish' || quranTranslationKey === 'hinglish_omari';
+  const [loadingTranslation, setLoadingTranslation] = useState(false);
+  const [quranTransCache, setQuranTransCache] = useState<
+    Record<string, Record<number, { translation: string; footnotes?: string }>>
+  >({});
+  const [trackTransCache, setTrackTransCache] = useState<
+    Record<string, { title?: string; subtitle?: string; translationText?: string }>
+  >({});
 
   const currentTrack = queue[currentIndex] || null;
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+
+  useEffect(() => {
+    if (!currentTrack) return;
+    let cancelled = false;
+    const surahNum = currentTrack.surahNumber;
+
+    if (surahNum) {
+      const qKey = `${quranTranslationKey}:${surahNum}`;
+      if (!quranTransCache[qKey]) {
+        setLoadingTranslation(true);
+        fetchSurahAyahs(surahNum, quranTranslationKey)
+          .then((ayahs) => {
+            if (cancelled) return;
+            const map: Record<number, { translation: string; footnotes?: string }> = {};
+            for (const a of ayahs) {
+              map[a.numberInSurah] = {
+                translation: a.translation,
+                footnotes: a.footnotes,
+              };
+            }
+            setQuranTransCache((prev) => ({ ...prev, [qKey]: map }));
+          })
+          .finally(() => !cancelled && setLoadingTranslation(false));
+      }
+    } else if (appLanguage !== 'en') {
+      const tKey = `${appLanguage}:${currentTrack.id}`;
+      if (!trackTransCache[tKey]) {
+        setLoadingTranslation(true);
+        Promise.all([
+          translateTextToLanguage(currentTrack.title, appLanguage, 'en'),
+          currentTrack.subtitle
+            ? translateTextToLanguage(currentTrack.subtitle, appLanguage, 'en')
+            : Promise.resolve(''),
+          currentTrack.translationText
+            ? translateTextToLanguage(currentTrack.translationText, appLanguage, 'en')
+            : Promise.resolve(''),
+        ])
+          .then(([title, subtitle, translationText]) => {
+            if (cancelled) return;
+            setTrackTransCache((prev) => ({
+              ...prev,
+              [tKey]: { title, subtitle, translationText },
+            }));
+          })
+          .finally(() => !cancelled && setLoadingTranslation(false));
+      }
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [appLanguage, quranTranslationKey, currentTrack, quranTransCache, trackTransCache]);
+
+  const activeTrackTrans =
+    currentTrack && !currentTrack.surahNumber && appLanguage !== 'en'
+      ? trackTransCache[`${appLanguage}:${currentTrack.id}`]
+      : undefined;
 
   // Sync audio source when current track changes
   useEffect(() => {
@@ -286,11 +355,11 @@ export const PlayerBar = () => {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <p className="text-sm font-semibold text-white truncate">
-                      {currentTrack.title}
+                      {activeTrackTrans?.title || currentTrack.title}
                     </p>
                   </div>
                   <p className="text-xs text-stone-400 truncate">
-                    {currentTrack.subtitle}
+                    {activeTrackTrans?.subtitle || currentTrack.subtitle}
                   </p>
                 </div>
               </div>
@@ -517,10 +586,10 @@ export const PlayerBar = () => {
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0 flex-1">
                       <h2 className="font-playfair text-2xl md:text-3xl font-semibold text-white truncate">
-                        {currentTrack.title}
+                        {activeTrackTrans?.title || currentTrack.title}
                       </h2>
                       <p className="text-sm text-stone-300 truncate mt-1">
-                        {currentTrack.subtitle}
+                        {activeTrackTrans?.subtitle || currentTrack.subtitle}
                       </p>
                     </div>
                     {canBookmarkVerse && (
@@ -661,31 +730,75 @@ export const PlayerBar = () => {
                   mobileView === 'cover' ? 'hidden lg:flex' : 'flex flex-1'
                 }`}
               >
-                {/* Panel Tabs */}
-                <div className="hidden lg:flex items-center gap-6 px-2 pb-3 border-b border-white/10 shrink-0">
+                {/* Panel Tabs + Hinglish Toggle */}
+                <div className="hidden lg:flex items-center justify-between gap-4 px-2 pb-3 border-b border-white/10 shrink-0">
+                  <div className="flex items-center gap-6">
+                    <button
+                      type="button"
+                      onClick={() => setRightPanelTab('lyrics')}
+                      className={`py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 border-b-2 ${
+                        rightPanelTab === 'lyrics'
+                          ? 'border-brand-accent text-brand-accent'
+                          : 'border-transparent text-stone-400 hover:text-white'
+                      }`}
+                    >
+                      <BookOpenText size={14} />
+                      <span>Verse, Translation & Tafsir</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRightPanelTab('queue')}
+                      className={`py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 border-b-2 ${
+                        rightPanelTab === 'queue'
+                          ? 'border-brand-accent text-brand-accent'
+                          : 'border-transparent text-stone-400 hover:text-white'
+                      }`}
+                    >
+                      <ListMusic size={14} />
+                      <span>Up Next ({queue.length})</span>
+                    </button>
+                  </div>
+
                   <button
                     type="button"
-                    onClick={() => setRightPanelTab('lyrics')}
-                    className={`py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 border-b-2 ${
-                      rightPanelTab === 'lyrics'
-                        ? 'border-brand-accent text-brand-accent'
-                        : 'border-transparent text-stone-400 hover:text-white'
+                    onClick={() => setAppLanguage(isHinglishActive ? 'en' : 'hinglish')}
+                    aria-pressed={isHinglishActive}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                      isHinglishActive
+                        ? 'bg-brand-accent text-white'
+                        : 'bg-white/10 text-stone-300 hover:text-white'
                     }`}
                   >
-                    <BookOpenText size={14} />
-                    <span>Verse, Translation & Tafsir</span>
+                    {loadingTranslation ? (
+                      <Loader2 size={13} className="animate-spin" />
+                    ) : (
+                      <Languages size={13} />
+                    )}
+                    <span>{isHinglishActive ? 'Hinglish On' : 'Hinglish'}</span>
                   </button>
+                </div>
+
+                {/* Mobile Hinglish Quick Toggle inside Lyrics/Queue pane */}
+                <div className="flex lg:hidden items-center justify-between px-2 pb-2 border-b border-white/10 shrink-0">
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-stone-400">
+                    {mobileView === 'queue' ? `Up Next (${queue.length})` : 'Lyrics & Translation'}
+                  </span>
                   <button
                     type="button"
-                    onClick={() => setRightPanelTab('queue')}
-                    className={`py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 border-b-2 ${
-                      rightPanelTab === 'queue'
-                        ? 'border-brand-accent text-brand-accent'
-                        : 'border-transparent text-stone-400 hover:text-white'
+                    onClick={() => setAppLanguage(isHinglishActive ? 'en' : 'hinglish')}
+                    aria-pressed={isHinglishActive}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
+                      isHinglishActive
+                        ? 'bg-brand-accent text-white'
+                        : 'bg-white/10 text-stone-300 hover:text-white'
                     }`}
                   >
-                    <ListMusic size={14} />
-                    <span>Up Next ({queue.length})</span>
+                    {loadingTranslation ? (
+                      <Loader2 size={12} className="animate-spin" />
+                    ) : (
+                      <Languages size={12} />
+                    )}
+                    <span>{isHinglishActive ? 'Hinglish On' : 'Hinglish'}</span>
                   </button>
                 </div>
 
@@ -698,6 +811,18 @@ export const PlayerBar = () => {
                         <div className="divide-y divide-white/10">
                           {queue.map((track, idx) => {
                             const isActive = idx === currentIndex;
+                            const surahTransMap = track.surahNumber
+                              ? quranTransCache[`${quranTranslationKey}:${track.surahNumber}`]
+                              : undefined;
+                            const ayahTrans =
+                              track.ayahNumber && surahTransMap
+                                ? surahTransMap[track.ayahNumber]
+                                : undefined;
+                            const displayTranslation =
+                              ayahTrans?.translation || track.translationText;
+                            const displayFootnotes =
+                              ayahTrans?.footnotes || track.footnotes;
+
                             return (
                               <button
                                 key={track.id}
@@ -712,24 +837,30 @@ export const PlayerBar = () => {
                               >
                                 <div className="flex items-center justify-between mb-2 text-xs font-mono text-brand-accent tabular-nums">
                                   <span>{track.title}</span>
-                                  {isActive && <span>Now Playing</span>}
+                                  {isActive && (
+                                    <span>
+                                      {appLanguage !== 'en'
+                                        ? `Now Playing · ${appLanguage.toUpperCase()}`
+                                        : 'Now Playing'}
+                                    </span>
+                                  )}
                                 </div>
                                 {track.arabicText && (
                                   <p className="rtl font-amiri text-2xl md:text-3xl text-white leading-[1.9] mb-3 text-right">
                                     {track.arabicText}
                                   </p>
                                 )}
-                                {track.translationText && (
+                                {displayTranslation && (
                                   <p className="text-sm md:text-base text-stone-200 leading-relaxed">
-                                    {track.translationText}
+                                    {displayTranslation}
                                   </p>
                                 )}
-                                {isActive && track.footnotes && (
+                                {isActive && displayFootnotes && (
                                   <div className="mt-4 pt-3 border-t border-white/10 text-xs text-stone-300 leading-relaxed whitespace-pre-line">
                                     <span className="font-semibold text-brand-accent block mb-1">
                                       Tafsir & Footnotes
                                     </span>
-                                    {track.footnotes}
+                                    {displayFootnotes}
                                   </div>
                                 )}
                               </button>
@@ -740,15 +871,19 @@ export const PlayerBar = () => {
                         /* Audio Lecture / Recitation Details */
                         <div className="space-y-4">
                           <span className="text-xs font-mono uppercase tracking-widest text-brand-accent">
-                            Audio Details
+                            {appLanguage !== 'en'
+                              ? `Audio Details · ${appLanguage.toUpperCase()}`
+                              : 'Audio Details'}
                           </span>
                           <h3 className="font-playfair text-2xl text-white">
-                            {currentTrack.title}
+                            {activeTrackTrans?.title || currentTrack.title}
                           </h3>
-                          <p className="text-sm text-stone-300">{currentTrack.subtitle}</p>
-                          {currentTrack.translationText && (
+                          <p className="text-sm text-stone-300">
+                            {activeTrackTrans?.subtitle || currentTrack.subtitle}
+                          </p>
+                          {(currentTrack.translationText || activeTrackTrans?.translationText) && (
                             <p className="text-base text-stone-200 leading-relaxed pt-2">
-                              {currentTrack.translationText}
+                              {activeTrackTrans?.translationText || currentTrack.translationText}
                             </p>
                           )}
                         </div>

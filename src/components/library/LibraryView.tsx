@@ -2,24 +2,31 @@
 
 import React, { useEffect, useState } from 'react';
 import {
+  ArrowLeft,
   BookText,
   FileText,
   Scale,
   ScrollText,
-  Globe,
   Loader2,
   ExternalLink,
   X,
   Search,
   Mic,
   ChevronDown,
-  Check,
   Download,
   Bookmark,
   Headphones,
   Film,
   ChevronUp,
+  Languages,
 } from 'lucide-react';
+import { motion } from 'motion/react';
+import {
+  translateTextToHinglish,
+  translateTextToLanguage,
+  ISLAMHOUSE_SUPPORTED_LANGS,
+  resolveIslamHouseLang,
+} from '@/lib/hinglish';
 import {
   fetchIslamHouseItems,
   fetchIslamHouseItemDetails,
@@ -27,8 +34,11 @@ import {
 } from '@/lib/api';
 import { IslamHouseAttachment, IslamHouseItem, RisalaQuranItem } from '@/lib/types';
 import { InPagePdfViewer } from '@/components/library/InPagePdfViewer';
+import { GlobalLanguagePicker } from '@/components/layout/GlobalLanguagePicker';
+import { APP_IMAGES } from '@/lib/images';
 import { useBookmarkStore } from '@/stores/useBookmarkStore';
 import { useAppStore } from '@/stores/useAppStore';
+import { useHadithStore } from '@/stores/useHadithStore';
 import { pushBackOverlay, dismissBackOverlay, clearOverlayEntryWithoutBack } from '@/lib/useBackNavigation';
 
 function isPdfAttachment(att: IslamHouseAttachment): boolean {
@@ -51,27 +61,8 @@ function isVideoAttachment(att: IslamHouseAttachment): boolean {
 
 type LibrarySection = 'books' | 'tafseer' | 'articles' | 'fatwa' | 'khotab';
 
-const LIBRARY_LANGUAGES = [
-  { code: 'en', label: 'English' },
-  { code: 'ar', label: 'العربية (Arabic)' },
-  { code: 'ur', label: 'اردو (Urdu)' },
-  { code: 'fr', label: 'Français' },
-  { code: 'es', label: 'Español' },
-  { code: 'tr', label: 'Türkçe' },
-  { code: 'id', label: 'Bahasa Indonesia' },
-  { code: 'bn', label: 'বাংলা (Bengali)' },
-  { code: 'hi', label: 'हिन्दी (Hindi)' },
-  { code: 'de', label: 'Deutsch' },
-  { code: 'ru', label: 'Русский' },
-  { code: 'fa', label: 'فارسی' },
-  { code: 'pt', label: 'Português' },
-  { code: 'bs', label: 'Bosanski' },
-];
-
 export const LibraryView = () => {
   const [section, setSection] = useState<LibrarySection>('books');
-  const [language, setLanguage] = useState('en');
-  const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -92,8 +83,28 @@ export const LibraryView = () => {
   const [detailModal, setDetailModal] = useState<IslamHouseItem | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [activePdfUrl, setActivePdfUrl] = useState<string | null>(null);
+  const [hinglishOverrides, setHinglishOverrides] = useState<
+    Record<string, { title?: string; body?: string; fullBody?: string }>
+  >({});
+  const [loadingHinglishKeys, setLoadingHinglishKeys] = useState<Record<string, boolean>>({});
   const { isItemSaved, saveItem, removeSavedItem, toggleSavedItem } = useBookmarkStore();
-  const { desktopTab, mobileTab, activeSurah } = useAppStore();
+  const {
+    desktopTab,
+    mobileTab,
+    activeSurah,
+    appLanguage,
+    setDesktopTab,
+    setMobileTab,
+    setActiveSurah,
+  } = useAppStore();
+  const language = resolveIslamHouseLang(appLanguage);
+
+  const handleBackHome = () => {
+    setActiveSurah(null);
+    useHadithStore.getState().setActiveCollectionId(null);
+    setDesktopTab('discover');
+    setMobileTab('discover');
+  };
 
   useEffect(() => {
     const currentTab =
@@ -146,6 +157,96 @@ export const LibraryView = () => {
     };
   }, [section, language, page]);
 
+  // Auto-translate Risala Qur'an Tafseer entries across entire page when non-English/non-Arabic language is active
+  useEffect(() => {
+    if (
+      section !== 'tafseer' ||
+      appLanguage === 'en' ||
+      appLanguage === 'ar' ||
+      tafseerItems.length === 0
+    ) {
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      for (const item of tafseerItems) {
+        if (cancelled) return;
+        const key = `${appLanguage}-tafseer-${item.id}`;
+        if (hinglishOverrides[key] || !item.tafseer) continue;
+        const bodyT = await translateTextToLanguage(item.tafseer, appLanguage, 'en');
+        if (!cancelled && bodyT) {
+          setHinglishOverrides((prev) => ({
+            ...prev,
+            [key]: { body: bodyT },
+          }));
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [section, appLanguage, tafseerItems]);
+
+  // Auto-translate IslamHouse items across page when appLanguage isn't supported directly by IslamHouse
+  useEffect(() => {
+    if (
+      section === 'tafseer' ||
+      ISLAMHOUSE_SUPPORTED_LANGS.has(appLanguage) ||
+      ihItems.length === 0
+    ) {
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      for (const item of ihItems) {
+        if (cancelled) return;
+        const key = `ih-${appLanguage}-${item.id}`;
+        if (hinglishOverrides[key]) continue;
+        const [tH, bH] = await Promise.all([
+          translateTextToLanguage(item.title, appLanguage, 'en'),
+          item.description
+            ? translateTextToLanguage(item.description, appLanguage, 'en')
+            : Promise.resolve(''),
+        ]);
+        if (!cancelled) {
+          setHinglishOverrides((prev) => ({
+            ...prev,
+            [key]: { title: tH || undefined, body: bH || undefined },
+          }));
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [section, appLanguage, ihItems]);
+
+  const handleToggleHinglish = async (
+    key: string,
+    buildTranslation: () => Promise<{ title?: string; body?: string; fullBody?: string }>
+  ) => {
+    if (hinglishOverrides[key]) {
+      setHinglishOverrides((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+      return;
+    }
+    if (loadingHinglishKeys[key]) return;
+    setLoadingHinglishKeys((prev) => ({ ...prev, [key]: true }));
+    try {
+      const translated = await buildTranslation();
+      setHinglishOverrides((prev) => ({ ...prev, [key]: translated }));
+    } finally {
+      setLoadingHinglishKeys((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+  };
+
   const handleAppendNextPage = async () => {
     if (page >= totalPages || loadingMore) return;
     const nextPage = page + 1;
@@ -185,14 +286,15 @@ export const LibraryView = () => {
     setInlinePdfPreviewUrl(null);
     const key = `${language}-${item.id}`;
     const existing = inlineDetails[key] || (item.attachments && item.attachments.length > 0 ? item : null);
-    if (existing) {
+    if (existing && language !== 'hinglish') {
       const firstPdf = existing.attachments?.find(isPdfAttachment);
       if (firstPdf) setInlinePdfPreviewUrl(firstPdf.url);
       if (existing.full_description) return;
     }
     setLoadingInlineKey(key);
     try {
-      const full = await fetchIslamHouseItemDetails(item.id, item.source_language || language);
+      const reqLang = language === 'hinglish' ? 'hinglish' : item.source_language || language;
+      const full = await fetchIslamHouseItemDetails(item.id, reqLang);
       if (full) {
         setInlineDetails((prev) => ({ ...prev, [key]: full }));
         const firstPdf = full.attachments?.find(isPdfAttachment);
@@ -209,7 +311,7 @@ export const LibraryView = () => {
     const existingPdf = item.attachments?.find(isPdfAttachment);
     setActivePdfUrl(shouldAutoOpenPdf && existingPdf ? existingPdf.url : null);
 
-    if (item.attachments && item.attachments.length > 0 && item.full_description) {
+    if (item.attachments && item.attachments.length > 0 && item.full_description && language !== 'hinglish') {
       return;
     }
     setLoadingDetail(true);
@@ -222,6 +324,18 @@ export const LibraryView = () => {
         if (fetchedPdf) {
           setActivePdfUrl(fetchedPdf.url);
         }
+      }
+      if (!ISLAMHOUSE_SUPPORTED_LANGS.has(appLanguage)) {
+        const key = `ih-${appLanguage}-${full.id}`;
+        const bodyTxt = full.full_description || full.description || '';
+        const [tH, bH] = await Promise.all([
+          translateTextToLanguage(full.title, appLanguage, 'en'),
+          bodyTxt ? translateTextToLanguage(bodyTxt, appLanguage, 'en') : Promise.resolve(''),
+        ]);
+        setHinglishOverrides((prev) => ({
+          ...prev,
+          [key]: { title: tH || undefined, body: bH || undefined, fullBody: bH || undefined },
+        }));
       }
     }
   };
@@ -272,9 +386,6 @@ export const LibraryView = () => {
     });
   };
 
-  const activeLangLabel =
-    LIBRARY_LANGUAGES.find((l) => l.code === language)?.label || language.toUpperCase();
-
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
   const filteredTafseer = normalizedQuery
@@ -298,128 +409,90 @@ export const LibraryView = () => {
     : ihItems;
 
   return (
-    <div className="flex-1 overflow-y-auto bg-brand-background relative">
-      {/* Compact Scrollable Header (scrolls naturally with content, keeps full reading viewport) */}
-      <div className="bg-brand-background border-b border-stone-200/70 px-5 sm:px-6 pt-3 pb-1">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center justify-between gap-3 pb-1.5">
-            <h1 className="font-playfair text-lg sm:text-xl font-bold text-stone-900 truncate min-w-0">
-              Islamic Library &amp; Tafseer
-            </h1>
-
-            {/* Viewport-Safe Warm-Alabaster Language Picker */}
-            <div className="relative shrink-0">
-              <button
-                type="button"
-                onClick={() => setLangMenuOpen((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-700 hover:text-brand-accent border-b border-stone-200 pb-0.5 transition-colors max-w-[140px]"
-              >
-                <Globe size={13} className="text-brand-accent shrink-0" />
-                <span className="truncate">{activeLangLabel}</span>
-                <ChevronDown
-                  size={12}
-                  className={`shrink-0 transition-transform duration-200 ${langMenuOpen ? 'rotate-180' : ''}`}
-                />
-              </button>
-
-              {langMenuOpen && (
-                <>
-                  <div
-                    className="fixed inset-0 z-40"
-                    onClick={() => setLangMenuOpen(false)}
-                    aria-hidden="true"
-                  />
-                  <div className="absolute right-0 top-full mt-1.5 z-50 w-52 max-w-[calc(100vw-2.5rem)] max-h-[60vh] overflow-y-auto bg-brand-background rounded-xl shadow-xl border border-stone-200/90 py-1 px-1 divide-y divide-stone-200/50">
-                    {LIBRARY_LANGUAGES.map((l) => {
-                      const selected = l.code === language;
-                      return (
-                        <button
-                          key={l.code}
-                          type="button"
-                          onClick={() => {
-                            setLanguage(l.code);
-                            setPage(1);
-                            setLangMenuOpen(false);
-                          }}
-                          className={`w-full px-3 py-2 flex items-center justify-between gap-2 text-xs rounded-lg transition-colors text-left ${
-                            selected
-                              ? 'bg-brand-accent/[0.08] font-semibold text-stone-900'
-                              : 'text-stone-700 hover:bg-stone-900/[0.04]'
-                          }`}
-                        >
-                          <span className="truncate">{l.label}</span>
-                          {selected && <Check size={14} className="text-brand-accent shrink-0" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
-            </div>
+    <div className="flex-1 overflow-y-auto bg-brand-background pb-60 md:pb-48 relative">
+      <div className="max-w-4xl mx-auto px-6 md:px-10 pt-8 md:pt-12">
+        {/* Clean Editorial Header (matching Surahs, Qur'an PDFs & Media) */}
+        <div className="pb-6 border-b border-stone-200/80">
+          <div className="flex items-center justify-between gap-4 mb-5">
+            <button
+              type="button"
+              onClick={handleBackHome}
+              className="inline-flex items-center gap-2 text-xs font-medium text-stone-500 hover:text-brand-accent transition-colors"
+            >
+              <ArrowLeft size={15} />
+              <span>Back to Home</span>
+            </button>
+            <GlobalLanguagePicker onLanguageChange={() => setPage(1)} />
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="flex items-center gap-5 overflow-x-auto no-scrollbar">
-              {[
-                { id: 'books', label: 'Books & PDFs', icon: BookText },
-                { id: 'tafseer', label: "Qur'an Tafseer", icon: ScrollText },
-                { id: 'articles', label: 'Articles', icon: FileText },
-                { id: 'fatwa', label: 'Fatwas', icon: Scale },
-                { id: 'khotab', label: 'Khutbahs', icon: Mic },
-              ].map((tab) => {
-                const Icon = tab.icon;
-                const active = section === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => {
-                      setSection(tab.id as LibrarySection);
-                      setPage(1);
-                      setSearchQuery('');
-                    }}
-                    className={`py-2 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 border-b-2 transition-colors ${
-                      active
-                        ? 'border-brand-accent text-stone-900'
-                        : 'border-transparent text-stone-400 hover:text-stone-900'
-                    }`}
-                  >
-                    <Icon size={13} className={active ? 'text-brand-accent' : ''} />
-                    <span>{tab.label}</span>
-                  </button>
-                );
-              })}
+          <p className="font-amiri text-2xl text-brand-accent mb-1">المكتبة الإسلامية</p>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <h1 className="font-playfair text-3xl md:text-4xl font-bold text-stone-900 tracking-tight">
+                Islamic Library &amp; Tafseer
+              </h1>
+              <p className="text-sm text-stone-500 mt-1">
+                Explore authentic scholarly books, Risalat Al-Haramain Qur&apos;an Tafseer, articles, fatwas, and Friday Khutbahs.
+              </p>
             </div>
+            {!loading && totalItems > 0 && (
+              <span className="text-xs font-mono text-stone-400 tabular-nums shrink-0">
+                {totalItems.toLocaleString()} Items
+                {totalPages > 1 ? ` · Page ${page}/${totalPages}` : ''}
+              </span>
+            )}
+          </div>
 
-            <div className="relative w-full sm:w-56 group border-b border-stone-200 focus-within:border-brand-accent transition-colors pb-1 mb-1 sm:mb-0">
+          {/* Section Category Tabs */}
+          <div className="mt-6 flex items-center gap-6 overflow-x-auto no-scrollbar border-b border-stone-200/70">
+            {[
+              { id: 'books', label: 'Books & PDFs', icon: BookText },
+              { id: 'tafseer', label: "Qur'an Tafseer", icon: ScrollText },
+              { id: 'articles', label: 'Articles', icon: FileText },
+              { id: 'fatwa', label: 'Fatwas', icon: Scale },
+              { id: 'khotab', label: 'Khutbahs', icon: Mic },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const active = section === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setSection(tab.id as LibrarySection);
+                    setPage(1);
+                    setSearchQuery('');
+                  }}
+                  className={`pb-2.5 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 border-b-2 transition-colors ${
+                    active
+                      ? 'border-brand-accent text-stone-900 font-semibold'
+                      : 'border-transparent text-stone-400 hover:text-stone-800'
+                  }`}
+                >
+                  <Icon size={14} className={active ? 'text-brand-accent' : ''} />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Search Row */}
+          <div className="mt-5">
+            <div className="relative flex-1 group border-b border-stone-200 focus-within:border-brand-accent transition-colors">
               <Search
-                size={13}
-                className="absolute left-0 top-1/2 -translate-y-1/2 text-stone-400 group-focus-within:text-brand-accent"
+                size={16}
+                className="absolute left-0 top-1/2 -translate-y-1/2 text-stone-400 group-focus-within:text-brand-accent transition-colors"
               />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Filter titles, authors, or topics..."
-                className="w-full pl-5 pr-2 py-0.5 bg-transparent text-xs text-stone-900 placeholder:text-stone-400 outline-none"
+                placeholder="Search titles, authors, Surahs, fatwas, or khutbah topics..."
+                className="w-full pl-7 pr-2 py-2.5 bg-transparent border-none outline-none text-sm text-stone-900 placeholder:text-stone-400"
               />
             </div>
           </div>
         </div>
-      </div>
-
-      {/* Open Editorial Body */}
-      <div className="px-6 pt-6 pb-60 md:pb-48 max-w-5xl mx-auto w-full">
-        {!loading && totalItems > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-2 border-b border-stone-200/70 text-[11px] font-mono text-stone-400">
-            <span>
-              {totalItems.toLocaleString()} Items Available ({language.toUpperCase()})
-            </span>
-            <span className="tabular-nums">
-              Page {page} of {totalPages}
-            </span>
-          </div>
-        )}
 
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20">
@@ -428,20 +501,30 @@ export const LibraryView = () => {
           </div>
         ) : section === 'tafseer' ? (
           filteredTafseer.length === 0 ? (
-            <p className="text-center text-stone-500 py-16 text-sm">
-              No Tafseer verses match your filter.
-            </p>
+            <div className="py-16 text-center space-y-2">
+              <p className="font-playfair text-lg text-stone-800">No Tafseer entries found</p>
+              <p className="text-xs text-stone-500">
+                No verses match your search filter.
+              </p>
+            </div>
           ) : (
-            <div className="divide-y divide-stone-200/70 max-w-3xl">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="divide-y divide-stone-200/70 max-w-3xl"
+            >
               {filteredTafseer.map((item) => {
                 const saveId = `library-tafseer-${item.id}`;
                 const saved = isItemSaved(saveId);
                 const surahLabel =
                   item.sura?.name || (item.sura_id ? `Surah ${item.sura_id}` : "Noble Qur'an");
+                const tKey = `${appLanguage}-tafseer-${item.id}`;
+                const tOverride = hinglishOverrides[tKey];
+                const tTranslating = Boolean(loadingHinglishKeys[tKey]);
                 return (
                   <article key={item.id} className="py-8 space-y-4">
                     <div className="flex items-center justify-between text-xs font-mono text-brand-accent">
-                      <span>
+                      <span className="tabular-nums">
                         {surahLabel}
                         {item.aya_number ? ` · Ayah ${item.aya_number}` : ''}
                       </span>
@@ -449,6 +532,28 @@ export const LibraryView = () => {
                         <span className="text-stone-400 hidden sm:inline">
                           Risalat Al-Haramain Tafseer
                         </span>
+                        {(appLanguage === 'en' || appLanguage === 'ar') && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleToggleHinglish(tKey, async () => {
+                                const srcLang: 'en' | 'ar' = appLanguage === 'ar' ? 'ar' : 'en';
+                                const bodyH = await translateTextToHinglish(item.tafseer || '', srcLang);
+                                return { body: bodyH || undefined };
+                              })
+                            }
+                            className={`inline-flex items-center gap-1 font-sans text-xs font-semibold whitespace-nowrap transition-colors ${
+                              tOverride ? 'text-brand-accent' : 'text-stone-500 hover:text-brand-accent'
+                            }`}
+                          >
+                            {tTranslating ? (
+                              <Loader2 size={12} className="animate-spin text-brand-accent" />
+                            ) : (
+                              <Languages size={12} />
+                            )}
+                            <span>{tOverride ? 'Original' : 'Hinglish'}</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() =>
@@ -480,21 +585,28 @@ export const LibraryView = () => {
                     <p className="rtl font-amiri text-3xl text-stone-900 leading-loose text-right">
                       {item.arabic_text}
                     </p>
-                    <p className="text-sm md:text-base text-stone-600 leading-relaxed pt-3 border-t border-stone-100">
-                      {item.tafseer}
+                    <p className="text-sm md:text-base text-stone-700 leading-relaxed pt-3 border-t border-stone-100">
+                      {tOverride?.body || item.tafseer}
                     </p>
                   </article>
                 );
               })}
-            </div>
+            </motion.div>
           )
         ) : filteredIhItems.length === 0 ? (
-          <p className="text-center text-stone-500 py-16 text-sm">
-            No items found for this language or search.
-          </p>
+          <div className="py-16 text-center space-y-2">
+            <p className="font-playfair text-lg text-stone-800">No items found</p>
+            <p className="text-xs text-stone-500">
+              Try clearing your filter or switching the translation language above.
+            </p>
+          </div>
         ) : section === 'books' ? (
           /* Books & PDFs: Inline PDF/MP3/MP4 previews right on the page + Reader Modal */
-          <div className="divide-y divide-stone-200/70">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="divide-y divide-stone-200/70"
+          >
             {filteredIhItems.map((item) => {
               const author = item.prepared_by?.find((p) => p.title)?.title || 'IslamHouse';
               const pdfAttachment = item.attachments?.find(isPdfAttachment);
@@ -506,9 +618,12 @@ export const LibraryView = () => {
               const inlineAudios = (detail.attachments || []).filter(isAudioAttachment);
               const inlineVideos = (detail.attachments || []).filter(isVideoAttachment);
               const inlinePdfs = (detail.attachments || []).filter(isPdfAttachment);
+              const hKey = `ih-${appLanguage}-${item.id}`;
+              const hOverride = hinglishOverrides[hKey];
+              const hTranslating = Boolean(loadingHinglishKeys[hKey]);
 
               return (
-                <article key={item.id} className="py-6 space-y-4">
+                <article key={item.id} className="py-7 space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-start gap-5 group">
                     {item.image && (
                       <button
@@ -520,6 +635,9 @@ export const LibraryView = () => {
                           src={item.image}
                           alt={item.title}
                           referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            e.currentTarget.src = APP_IMAGES.manuscript;
+                          }}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                       </button>
@@ -527,7 +645,7 @@ export const LibraryView = () => {
 
                     <div className="flex-1 min-w-0 space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-[11px] font-mono uppercase tracking-wider text-brand-accent truncate">
+                        <p className="text-xs font-mono text-brand-accent truncate tabular-nums">
                           Book · {author} · {item.num_attachments || item.attachments?.length || 1} file
                           {(item.num_attachments || item.attachments?.length || 1) !== 1 ? 's' : ''}
                         </p>
@@ -535,11 +653,11 @@ export const LibraryView = () => {
                           type="button"
                           onClick={() => handleToggleSaveIhLibraryItem(item, 'books')}
                           aria-label={saved ? 'Remove saved book' : 'Save book'}
-                          className={`p-1 transition-colors shrink-0 ${
+                          className={`p-1.5 transition-colors shrink-0 ${
                             saved ? 'text-red-500' : 'text-stone-400 hover:text-brand-accent'
                           }`}
                         >
-                          <Bookmark size={15} fill={saved ? 'currentColor' : 'none'} />
+                          <Bookmark size={16} fill={saved ? 'currentColor' : 'none'} />
                         </button>
                       </div>
                       <button
@@ -547,38 +665,66 @@ export const LibraryView = () => {
                         onClick={() => handleOpenItem(item)}
                         className="text-left block"
                       >
-                        <h3 className="font-playfair text-xl font-bold text-stone-900 group-hover:text-brand-accent transition-colors">
-                          {item.title}
+                        <h3 className="font-playfair text-xl font-bold text-stone-900 group-hover:text-brand-accent transition-colors leading-snug">
+                          {hOverride?.title || item.title}
                         </h3>
                       </button>
-                      {item.description && (
+                      {(hOverride?.body || item.description) && (
                         <p className="text-sm text-stone-600 line-clamp-3 leading-relaxed max-w-3xl">
-                          {item.description}
+                          {hOverride?.body || item.description}
                         </p>
                       )}
-                      <div className="pt-1 flex flex-wrap items-center gap-5 text-xs">
+                      <div className="pt-1.5 flex flex-wrap items-center gap-5 text-xs">
                         <button
                           type="button"
                           onClick={() => handleToggleInlinePreview(item)}
-                          className="inline-flex items-center gap-1.5 font-semibold text-brand-accent hover:text-stone-900 transition-colors"
+                          className="inline-flex items-center gap-1.5 font-semibold text-brand-accent hover:text-stone-900 whitespace-nowrap transition-colors"
                         >
                           <FileText size={13} />
-                          <span>{isExpanded ? 'Hide Inline Preview' : 'Preview PDF / Media on Page'}</span>
+                          <span>{isExpanded ? 'Hide Inline Preview' : 'Preview PDF / Media'}</span>
                           {isExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
                         </button>
                         <button
                           type="button"
                           onClick={() => handleOpenItem(item, true)}
-                          className="font-semibold text-stone-600 hover:text-brand-accent transition-colors"
+                          className="font-medium text-stone-600 hover:text-brand-accent whitespace-nowrap transition-colors"
                         >
-                          Full Reader Modal →
+                          Reader Modal →
                         </button>
+                        {language !== 'hinglish' && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleToggleHinglish(hKey, async () => {
+                                const srcLang: 'en' | 'ur' | 'ar' =
+                                  language === 'ar' ? 'ar' : language === 'ur' ? 'ur' : 'en';
+                                const [tH, bH] = await Promise.all([
+                                  translateTextToHinglish(item.title, srcLang),
+                                  item.description
+                                    ? translateTextToHinglish(item.description, srcLang)
+                                    : Promise.resolve(''),
+                                ]);
+                                return { title: tH || undefined, body: bH || undefined };
+                              })
+                            }
+                            className={`inline-flex items-center gap-1 font-semibold whitespace-nowrap transition-colors ${
+                              hOverride ? 'text-brand-accent' : 'text-stone-500 hover:text-brand-accent'
+                            }`}
+                          >
+                            {hTranslating ? (
+                              <Loader2 size={12} className="animate-spin text-brand-accent" />
+                            ) : (
+                              <Languages size={12} />
+                            )}
+                            <span>{hOverride ? 'Original' : 'Hinglish'}</span>
+                          </button>
+                        )}
                         {pdfAttachment && (
                           <a
                             href={pdfAttachment.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1.5 text-stone-600 hover:text-brand-accent transition-colors"
+                            className="inline-flex items-center gap-1.5 text-stone-500 hover:text-brand-accent whitespace-nowrap transition-colors"
                           >
                             <Download size={13} className="text-brand-accent" />
                             <span>Save PDF ({pdfAttachment.size})</span>
@@ -589,7 +735,7 @@ export const LibraryView = () => {
                   </div>
 
                   {isExpanded && (
-                    <div className="pl-3 sm:pl-4 border-l-2 border-brand-accent/40 space-y-4">
+                    <div className="mt-3 p-4 sm:p-5 rounded-xl bg-stone-50/80 border border-stone-200/70 space-y-4">
                       {isLoadingInline ? (
                         <div className="flex items-center gap-2 text-xs text-stone-500 py-2">
                           <Loader2 size={14} className="animate-spin text-brand-accent" />
@@ -627,7 +773,7 @@ export const LibraryView = () => {
                               {inlinePdfs.map((att, idx) => {
                                 const isViewing = inlinePdfPreviewUrl === att.url;
                                 return (
-                                  <div key={`p-${idx}`} className="py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                                  <div key={`p-${idx}`} className="py-2.5 first:pt-0 last:pb-0 flex flex-wrap items-center justify-between gap-3 text-xs">
                                     <span className="font-medium text-stone-800 truncate min-w-0">
                                       {att.description || item.title}
                                     </span>
@@ -635,7 +781,7 @@ export const LibraryView = () => {
                                       <button
                                         type="button"
                                         onClick={() => setInlinePdfPreviewUrl(isViewing ? null : att.url)}
-                                        className="inline-flex items-center gap-1 font-semibold text-brand-accent hover:text-stone-900"
+                                        className="inline-flex items-center gap-1 font-semibold text-brand-accent hover:text-stone-900 whitespace-nowrap"
                                       >
                                         <FileText size={13} />
                                         <span>{isViewing ? 'Hide Pages' : 'Read All Pages'}</span>
@@ -644,7 +790,7 @@ export const LibraryView = () => {
                                         href={att.url}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="inline-flex items-center gap-1 font-mono text-stone-500 hover:text-brand-accent"
+                                        className="inline-flex items-center gap-1 font-mono text-stone-500 hover:text-brand-accent whitespace-nowrap"
                                       >
                                         <span>{att.extension_type} · {att.size}</span>
                                         <Download size={13} />
@@ -666,10 +812,14 @@ export const LibraryView = () => {
                 </article>
               );
             })}
-          </div>
+          </motion.div>
         ) : (
           /* Articles, Fatwas, Khutbahs: Clean unboxed hairline-divided list with Inline Previews */
-          <div className="divide-y divide-stone-200/70 max-w-3xl">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="divide-y divide-stone-200/70 max-w-3xl"
+          >
             {filteredIhItems.map((item) => {
               const author = item.prepared_by?.find((p) => p.title)?.title || 'IslamHouse';
               const saved = isItemSaved(`library-${section}-${item.id}`);
@@ -680,11 +830,14 @@ export const LibraryView = () => {
               const inlineAudios = (detail.attachments || []).filter(isAudioAttachment);
               const inlineVideos = (detail.attachments || []).filter(isVideoAttachment);
               const inlinePdfs = (detail.attachments || []).filter(isPdfAttachment);
+              const hKey = `ih-${appLanguage}-${item.id}`;
+              const hOverride = hinglishOverrides[hKey];
+              const hTranslating = Boolean(loadingHinglishKeys[hKey]);
 
               return (
                 <article key={item.id} className="py-7 space-y-3 group">
                   <div className="flex items-center justify-between gap-3">
-                    <p className="text-[11px] font-mono uppercase tracking-wider text-brand-accent truncate">
+                    <p className="text-xs font-mono text-brand-accent truncate tabular-nums">
                       {section === 'fatwa'
                         ? 'Fatwa'
                         : section === 'khotab'
@@ -697,11 +850,11 @@ export const LibraryView = () => {
                       type="button"
                       onClick={() => handleToggleSaveIhLibraryItem(item, section)}
                       aria-label={saved ? 'Remove saved item' : 'Save item'}
-                      className={`p-1 transition-colors shrink-0 ${
+                      className={`p-1.5 transition-colors shrink-0 ${
                         saved ? 'text-red-500' : 'text-stone-400 hover:text-brand-accent'
                       }`}
                     >
-                      <Bookmark size={15} fill={saved ? 'currentColor' : 'none'} />
+                      <Bookmark size={16} fill={saved ? 'currentColor' : 'none'} />
                     </button>
                   </div>
                   <button
@@ -709,21 +862,21 @@ export const LibraryView = () => {
                     onClick={() => handleOpenItem(item)}
                     className="w-full text-left block space-y-1.5"
                   >
-                    <h3 className="font-playfair text-xl font-bold text-stone-900 group-hover:text-brand-accent transition-colors">
-                      {item.title}
+                    <h3 className="font-playfair text-xl font-bold text-stone-900 group-hover:text-brand-accent transition-colors leading-snug">
+                      {hOverride?.title || item.title}
                     </h3>
-                    {item.description && (
+                    {(hOverride?.body || item.description) && (
                       <p className="text-sm text-stone-600 line-clamp-3 leading-relaxed">
-                        {item.description}
+                        {hOverride?.body || item.description}
                       </p>
                     )}
                   </button>
 
-                  <div className="flex flex-wrap items-center gap-5 text-xs pt-1">
+                  <div className="flex flex-wrap items-center gap-5 text-xs pt-1.5">
                     <button
                       type="button"
                       onClick={() => handleToggleInlinePreview(item)}
-                      className="inline-flex items-center gap-1.5 font-semibold text-brand-accent hover:text-stone-900 transition-colors"
+                      className="inline-flex items-center gap-1.5 font-semibold text-brand-accent hover:text-stone-900 whitespace-nowrap transition-colors"
                     >
                       <FileText size={13} />
                       <span>{isExpanded ? 'Hide Preview' : 'Preview Full Text / PDF / Media'}</span>
@@ -732,14 +885,49 @@ export const LibraryView = () => {
                     <button
                       type="button"
                       onClick={() => handleOpenItem(item, true)}
-                      className="font-medium text-stone-500 hover:text-brand-accent transition-colors"
+                      className="font-medium text-stone-600 hover:text-brand-accent whitespace-nowrap transition-colors"
                     >
-                      Open Reader Modal →
+                      Reader Modal →
                     </button>
+                    {language !== 'hinglish' && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleToggleHinglish(hKey, async () => {
+                            const srcLang: 'en' | 'ur' | 'ar' =
+                              language === 'ar' ? 'ar' : language === 'ur' ? 'ur' : 'en';
+                            const [tH, bH, fbH] = await Promise.all([
+                              translateTextToHinglish(item.title, srcLang),
+                              item.description
+                                ? translateTextToHinglish(item.description, srcLang)
+                                : Promise.resolve(''),
+                              detail.full_description
+                                ? translateTextToHinglish(detail.full_description, srcLang)
+                                : Promise.resolve(''),
+                            ]);
+                            return {
+                              title: tH || undefined,
+                              body: bH || undefined,
+                              fullBody: fbH || undefined,
+                            };
+                          })
+                        }
+                        className={`inline-flex items-center gap-1 font-semibold whitespace-nowrap transition-colors ${
+                          hOverride ? 'text-brand-accent' : 'text-stone-500 hover:text-brand-accent'
+                        }`}
+                      >
+                        {hTranslating ? (
+                          <Loader2 size={12} className="animate-spin text-brand-accent" />
+                        ) : (
+                          <Languages size={12} />
+                        )}
+                        <span>{hOverride ? 'Original' : 'Hinglish'}</span>
+                      </button>
+                    )}
                   </div>
 
                   {isExpanded && (
-                    <div className="pl-3 sm:pl-4 border-l-2 border-brand-accent/40 space-y-4 pt-1">
+                    <div className="mt-3 p-4 sm:p-5 rounded-xl bg-stone-50/80 border border-stone-200/70 space-y-4">
                       {isLoadingInline ? (
                         <div className="flex items-center gap-2 text-xs text-stone-500 py-2">
                           <Loader2 size={14} className="animate-spin text-brand-accent" />
@@ -747,9 +935,9 @@ export const LibraryView = () => {
                         </div>
                       ) : (
                         <>
-                          {detail.full_description && (
+                          {(hOverride?.fullBody || hOverride?.body || detail.full_description) && (
                             <p className="text-sm text-stone-700 leading-relaxed whitespace-pre-line">
-                              {detail.full_description}
+                              {hOverride?.fullBody || hOverride?.body || detail.full_description}
                             </p>
                           )}
 
@@ -783,7 +971,7 @@ export const LibraryView = () => {
                               {inlinePdfs.map((att, idx) => {
                                 const isViewing = inlinePdfPreviewUrl === att.url;
                                 return (
-                                  <div key={`p-${idx}`} className="py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                                  <div key={`p-${idx}`} className="py-2.5 first:pt-0 last:pb-0 flex flex-wrap items-center justify-between gap-3 text-xs">
                                     <span className="font-medium text-stone-800 truncate min-w-0">
                                       {att.description || item.title}
                                     </span>
@@ -791,7 +979,7 @@ export const LibraryView = () => {
                                       <button
                                         type="button"
                                         onClick={() => setInlinePdfPreviewUrl(isViewing ? null : att.url)}
-                                        className="inline-flex items-center gap-1 font-semibold text-brand-accent hover:text-stone-900"
+                                        className="inline-flex items-center gap-1 font-semibold text-brand-accent hover:text-stone-900 whitespace-nowrap"
                                       >
                                         <FileText size={13} />
                                         <span>{isViewing ? 'Hide Pages' : 'Read All Pages'}</span>
@@ -800,7 +988,7 @@ export const LibraryView = () => {
                                         href={att.url}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="inline-flex items-center gap-1 font-mono text-stone-500 hover:text-brand-accent"
+                                        className="inline-flex items-center gap-1 font-mono text-stone-500 hover:text-brand-accent whitespace-nowrap"
                                       >
                                         <span>{att.extension_type} · {att.size}</span>
                                         <Download size={13} />
@@ -822,11 +1010,11 @@ export const LibraryView = () => {
                 </article>
               );
             })}
-          </div>
+          </motion.div>
         )}
 
         {totalPages > 1 && (
-          <div className="flex flex-col items-center gap-4 pt-10">
+          <div className="flex flex-col items-center gap-4 pt-10 border-t border-stone-200/70 mt-6">
             {page < totalPages && (
               <button
                 type="button"
@@ -894,7 +1082,11 @@ export const LibraryView = () => {
       </div>
 
       {/* Warm-Alabaster Item Reader Modal with Multi-Page In-Page PDF Viewer */}
-      {detailModal && (
+      {detailModal && (() => {
+        const modalHKey = `ih-${appLanguage}-${detailModal.id}`;
+        const modalOverride = hinglishOverrides[modalHKey];
+        const modalTranslating = Boolean(loadingHinglishKeys[modalHKey]);
+        return (
         <div
           className="fixed inset-0 z-[90] bg-stone-950/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
           onClick={closeDetailModalFromUI}
@@ -911,10 +1103,37 @@ export const LibraryView = () => {
                   {detailModal.type} · IslamHouse
                 </p>
                 <h2 className="font-playfair text-xl sm:text-2xl font-bold text-stone-900">
-                  {detailModal.title}
+                  {modalOverride?.title || detailModal.title}
                 </h2>
               </div>
               <div className="flex items-center gap-2 shrink-0">
+                {language !== 'hinglish' && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleToggleHinglish(modalHKey, async () => {
+                        const srcLang: 'en' | 'ur' | 'ar' =
+                          language === 'ar' ? 'ar' : language === 'ur' ? 'ur' : 'en';
+                        const bodyTxt = detailModal.full_description || detailModal.description || '';
+                        const [tH, bH] = await Promise.all([
+                          translateTextToHinglish(detailModal.title, srcLang),
+                          bodyTxt ? translateTextToHinglish(bodyTxt, srcLang) : Promise.resolve(''),
+                        ]);
+                        return { title: tH || undefined, fullBody: bH || undefined, body: bH || undefined };
+                      })
+                    }
+                    className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-1 transition-colors ${
+                      modalOverride ? 'text-brand-accent' : 'text-stone-500 hover:text-brand-accent'
+                    }`}
+                  >
+                    {modalTranslating ? (
+                      <Loader2 size={13} className="animate-spin text-brand-accent" />
+                    ) : (
+                      <Languages size={13} />
+                    )}
+                    <span>{modalOverride ? 'Original' : 'Hinglish'}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => handleToggleSaveIhLibraryItem(detailModal, section)}
@@ -956,9 +1175,9 @@ export const LibraryView = () => {
               </div>
             )}
 
-            {(detailModal.full_description || detailModal.description) && (
+            {(modalOverride?.fullBody || modalOverride?.body || detailModal.full_description || detailModal.description) && (
               <p className="text-sm md:text-base text-stone-700 leading-relaxed whitespace-pre-line">
-                {detailModal.full_description || detailModal.description}
+                {modalOverride?.fullBody || modalOverride?.body || detailModal.full_description || detailModal.description}
               </p>
             )}
 
@@ -1046,7 +1265,8 @@ export const LibraryView = () => {
             )}
           </div>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 };

@@ -11,6 +11,8 @@ import {
   Globe,
   Check,
   ChevronDown,
+  Languages,
+  Loader2,
 } from 'lucide-react';
 import { useAppStore } from '@/stores/useAppStore';
 import { useAudioStore } from '@/stores/useAudioStore';
@@ -18,6 +20,7 @@ import { useBookmarkStore } from '@/stores/useBookmarkStore';
 import { MergedAyah } from '@/lib/types';
 import { getSurahBackground } from '@/lib/images';
 import { fetchQuranEncEditions, fetchSurahAyahs } from '@/lib/api';
+import { translateTextToHinglish, translateTextToLanguage } from '@/lib/hinglish';
 import { motion, AnimatePresence } from 'motion/react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -29,6 +32,7 @@ function cn(...inputs: ClassValue[]) {
 const FEATURED_EDITIONS = [
   { key: 'english_saheeh', lang: 'EN', title: 'Saheeh International' },
   { key: 'english_rwwad', lang: 'EN', title: 'Rowwad Translation Center' },
+  { key: 'hinglish_omari', lang: 'HI-EN', title: 'Hinglish (Roman Hindi) · Al-Omari & Tafsir' },
   { key: 'arabic_mokhtasar', lang: 'AR', title: 'Al-Mukhtasar Tafsir' },
   { key: 'urdu_junagarhi', lang: 'UR', title: 'Muhammad Junagarhi' },
   { key: 'french_montada', lang: 'FR', title: 'Montada Islamic Foundation' },
@@ -55,10 +59,21 @@ export const AyahCard: React.FC<AyahCardProps> = ({
   onPlayAyah,
 }) => {
   const { isPlaying, togglePlayPause, showTranslation } = useAudioStore();
+  const { quranTranslationKey } = useAppStore();
   const { isBookmarked, addBookmark, removeBookmark } = useBookmarkStore();
   const [showTafsir, setShowTafsir] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [showHinglish, setShowHinglish] = useState(false);
+  const [hinglishTrans, setHinglishTrans] = useState<string | null>(null);
+  const [hinglishFootnotes, setHinglishFootnotes] = useState<string | null>(null);
+  const [loadingHinglish, setLoadingHinglish] = useState(false);
   const rowRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setShowHinglish(false);
+    setHinglishTrans(null);
+    setHinglishFootnotes(null);
+  }, [ayah.number, quranTranslationKey]);
 
   useEffect(() => {
     if ((isActive || isTargeted) && rowRef.current) {
@@ -99,6 +114,26 @@ export const AyahCard: React.FC<AyahCardProps> = ({
       setTimeout(() => setCopied(false), 1800);
     } catch {
       // ignore
+    }
+  };
+
+  const handleToggleHinglish = async () => {
+    if (showHinglish) {
+      setShowHinglish(false);
+      return;
+    }
+    setShowHinglish(true);
+    if (hinglishTrans) return;
+    setLoadingHinglish(true);
+    try {
+      const [tr, fn] = await Promise.all([
+        translateTextToHinglish(ayah.translation),
+        ayah.footnotes ? translateTextToHinglish(ayah.footnotes) : Promise.resolve(''),
+      ]);
+      setHinglishTrans(tr);
+      if (fn) setHinglishFootnotes(fn);
+    } finally {
+      setLoadingHinglish(false);
     }
   };
 
@@ -143,7 +178,27 @@ export const AyahCard: React.FC<AyahCardProps> = ({
           </button>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3.5 sm:gap-4">
+          {quranTranslationKey !== 'hinglish_omari' && (
+            <button
+              type="button"
+              onClick={handleToggleHinglish}
+              title="Translate verse to Hinglish"
+              className={cn(
+                'flex items-center gap-1 text-xs font-medium transition-colors',
+                showHinglish
+                  ? 'text-brand-accent'
+                  : 'text-stone-400 hover:text-stone-800'
+              )}
+            >
+              {loadingHinglish ? (
+                <Loader2 size={14} className="animate-spin text-brand-accent" />
+              ) : (
+                <Languages size={15} />
+              )}
+              <span>Hinglish</span>
+            </button>
+          )}
           {ayah.footnotes && (
             <button
               type="button"
@@ -194,11 +249,16 @@ export const AyahCard: React.FC<AyahCardProps> = ({
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            className="overflow-hidden"
+            className="overflow-hidden space-y-2.5"
           >
             <p className="text-stone-600 font-inter text-base md:text-lg leading-relaxed max-w-2xl">
-              {ayah.translation}
+              {showHinglish && hinglishTrans ? hinglishTrans : ayah.translation}
             </p>
+            {showHinglish && (
+              <p className="text-[11px] font-mono uppercase tracking-wider text-brand-accent">
+                {loadingHinglish ? 'Translating to Hinglish...' : 'Hinglish Translation'}
+              </p>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
@@ -216,7 +276,7 @@ export const AyahCard: React.FC<AyahCardProps> = ({
               <span className="block font-mono text-[11px] uppercase tracking-wider text-brand-accent mb-2">
                 Tafsir & Footnotes
               </span>
-              {ayah.footnotes}
+              {showHinglish && hinglishFootnotes ? hinglishFootnotes : ayah.footnotes}
             </div>
           </motion.div>
         )}
@@ -237,6 +297,7 @@ export const SurahView = () => {
     setIsLoading,
     quranTranslationKey,
     setQuranTranslationKey,
+    appLanguage,
     quranEditions,
     setQuranEditions,
   } = useAppStore();
@@ -244,6 +305,10 @@ export const SurahView = () => {
   const { queue, currentIndex, isPlaying, playQuranSurah, togglePlayPause } = useAudioStore();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const prevSurahTransRef = useRef<string | null>(null);
+  const [fallbackOverrides, setFallbackOverrides] = useState<
+    Record<string, { translation: string; footnotes?: string }>
+  >({});
 
   useEffect(() => {
     if (quranEditions.length === 0) {
@@ -274,9 +339,82 @@ export const SurahView = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [pickerOpen]);
 
+  // Sync Surah ayahs whenever quranTranslationKey changes externally (e.g. from global header picker)
+  useEffect(() => {
+    if (!activeSurah) {
+      prevSurahTransRef.current = quranTranslationKey;
+      return;
+    }
+    if (prevSurahTransRef.current === null) {
+      prevSurahTransRef.current = quranTranslationKey;
+      return;
+    }
+    if (prevSurahTransRef.current === quranTranslationKey) return;
+    prevSurahTransRef.current = quranTranslationKey;
+
+    let cancelled = false;
+    setIsLoading(true);
+    fetchSurahAyahs(activeSurah.number, quranTranslationKey)
+      .then((ayahs) => {
+        if (!cancelled) setActiveAyahs(ayahs);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeSurah, quranTranslationKey, setActiveAyahs, setIsLoading]);
+
+  // If user chose an appLanguage with no matching native QuranEnc edition, auto-translate active Surah ayahs
+  useEffect(() => {
+    if (!activeSurah || activeAyahs.length === 0 || appLanguage === 'en') return;
+    const matchedEd = quranEditions.find((e) => e.key === quranTranslationKey);
+    const loadedIso =
+      quranTranslationKey === 'hinglish_omari'
+        ? 'hinglish'
+        : matchedEd?.language_iso_code.toLowerCase() || '';
+
+    const isNativeMatch =
+      loadedIso === appLanguage ||
+      (appLanguage === 'en' && quranTranslationKey.startsWith('english_')) ||
+      (appLanguage === 'ar' && quranTranslationKey.startsWith('arabic_')) ||
+      (appLanguage === 'ur' && quranTranslationKey.startsWith('urdu_')) ||
+      (appLanguage === 'hi' && quranTranslationKey.startsWith('hindi_'));
+
+    if (isNativeMatch) return;
+
+    let cancelled = false;
+    (async () => {
+      for (const ayah of activeAyahs) {
+        if (cancelled) return;
+        const key = `${appLanguage}-${activeSurah.number}-${ayah.numberInSurah}`;
+        if (fallbackOverrides[key] || !ayah.translation) continue;
+        const [tr, fn] = await Promise.all([
+          translateTextToLanguage(ayah.translation, appLanguage, 'en'),
+          ayah.footnotes
+            ? translateTextToLanguage(ayah.footnotes, appLanguage, 'en')
+            : Promise.resolve(''),
+        ]);
+        if (!cancelled && tr) {
+          setFallbackOverrides((prev) => ({
+            ...prev,
+            [key]: { translation: tr, footnotes: fn || undefined },
+          }));
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeSurah, activeAyahs, appLanguage, quranTranslationKey, quranEditions]);
+
   const handleEditionChange = async (newKey: string) => {
     setPickerOpen(false);
     if (newKey === quranTranslationKey) return;
+    prevSurahTransRef.current = newKey;
     setQuranTranslationKey(newKey);
     if (!activeSurah) return;
     setIsLoading(true);
@@ -319,6 +457,7 @@ export const SurahView = () => {
   const priorityKeys = [
     'english_saheeh',
     'english_rwwad',
+    'hinglish_omari',
     'arabic_mokhtasar',
     'urdu_junagarhi',
     'hindi_omari',
@@ -329,7 +468,7 @@ export const SurahView = () => {
     'spanish_montada_eu',
   ];
 
-  const rawOptions =
+  const baseOptions =
     quranEditions.length > 0
       ? quranEditions.map((e) => ({
           key: e.key,
@@ -337,6 +476,17 @@ export const SurahView = () => {
           title: e.title,
         }))
       : FEATURED_EDITIONS;
+
+  const rawOptions = baseOptions.some((e) => e.key === 'hinglish_omari')
+    ? baseOptions
+    : [
+        {
+          key: 'hinglish_omari',
+          lang: 'HI-EN',
+          title: 'Hinglish (Roman Hindi) · Al-Omari & Tafsir',
+        },
+        ...baseOptions,
+      ];
 
   const editionOptions = [...rawOptions].sort((a, b) => {
     const aIdx = priorityKeys.indexOf(a.key);
@@ -501,20 +651,33 @@ export const SurahView = () => {
         )}
 
         <div>
-          {activeAyahs.map((ayah) => (
-            <AyahCard
-              key={ayah.number}
-              ayah={ayah}
-              surahNumber={activeSurah.number}
-              surahName={activeSurah.englishName}
-              isActive={
-                activeTrack?.surahNumber === activeSurah.number &&
-                activeTrack?.ayahNumber === ayah.numberInSurah
-              }
-              isTargeted={targetAyahNumber === ayah.numberInSurah}
-              onPlayAyah={playFromAyah}
-            />
-          ))}
+          {activeAyahs.map((ayah) => {
+            const ov =
+              appLanguage !== 'en'
+                ? fallbackOverrides[`${appLanguage}-${activeSurah.number}-${ayah.numberInSurah}`]
+                : undefined;
+            const displayAyah = ov
+              ? {
+                  ...ayah,
+                  translation: ov.translation,
+                  footnotes: ov.footnotes ?? ayah.footnotes,
+                }
+              : ayah;
+            return (
+              <AyahCard
+                key={ayah.number}
+                ayah={displayAyah}
+                surahNumber={activeSurah.number}
+                surahName={activeSurah.englishName}
+                isActive={
+                  activeTrack?.surahNumber === activeSurah.number &&
+                  activeTrack?.ayahNumber === ayah.numberInSurah
+                }
+                isTargeted={targetAyahNumber === ayah.numberInSurah}
+                onPlayAyah={playFromAyah}
+              />
+            );
+          })}
         </div>
       </div>
     </div>

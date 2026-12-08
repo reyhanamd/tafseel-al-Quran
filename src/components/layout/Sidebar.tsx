@@ -1,13 +1,15 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import * as ScrollArea from '@radix-ui/react-scroll-area';
 import { ArrowLeft, Search, Bookmark, BookOpen, FileText } from 'lucide-react';
 import { useAppStore, NavTab } from '@/stores/useAppStore';
 import { useAudioStore } from '@/stores/useAudioStore';
 import { useBookmarkStore } from '@/stores/useBookmarkStore';
 import { useHadithStore } from '@/stores/useHadithStore';
+import { GlobalLanguagePicker } from '@/components/layout/GlobalLanguagePicker';
 import { fetchSurahsList, fetchSurahAyahs } from '@/lib/api';
+import { translateBatchStrings, isRtlLanguage } from '@/lib/hinglish';
 import { getHadithHref, getSurahHref } from '@/lib/routes';
 import { Surah } from '@/lib/types';
 import { clsx, type ClassValue } from 'clsx';
@@ -16,6 +18,17 @@ import { twMerge } from 'tailwind-merge';
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
+
+const SIDEBAR_HADITH_STRINGS = {
+  backToHome: 'Back to Home',
+  hadithSunnah: 'Hadith & Sunnah',
+  hadithDesc: 'Browse classical books, HadeethEnc & PDF editions.',
+  searchPlaceholder: 'Search by name or number...',
+  classicalBooks: 'Classical Hadith Books',
+  encyclopediaExplanations: 'Encyclopedia & Explanations',
+  completeHadithPdfs: 'Complete Hadith PDFs',
+  noSavedVerses: 'No saved verses yet.',
+};
 
 export const Sidebar = () => {
   const {
@@ -30,10 +43,12 @@ export const Sidebar = () => {
     desktopTab,
     setDesktopTab,
     quranTranslationKey,
+    appLanguage,
   } = useAppStore();
 
   const { bookmarks } = useBookmarkStore();
   const [searchQuery, setSearchQuery] = useState('');
+  const [transMap, setTransMap] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (surahsList.length === 0) {
@@ -66,6 +81,36 @@ export const Sidebar = () => {
     fetchBooksMetadata();
   }, [fetchBooksMetadata]);
 
+  // Translate all visible Hadith sidebar strings & collection names/subtitles when appLanguage != 'en'
+  const collectionStringsSig = useMemo(
+    () => collections.map((c) => `${c.name}|${c.subtitle || ''}`).join('||'),
+    [collections]
+  );
+
+  useEffect(() => {
+    if (appLanguage === 'en' || activeTab !== 'hadith') return;
+    let cancelled = false;
+    const phrases: string[] = [
+      ...Object.values(SIDEBAR_HADITH_STRINGS),
+      ...collections.map((c) => c.name),
+      ...collections.map((c) => c.subtitle || '').filter(Boolean),
+    ];
+    translateBatchStrings(phrases, appLanguage, 'en').then((res) => {
+      if (!cancelled) {
+        setTransMap((prev) => ({ ...prev, ...res }));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [appLanguage, activeTab, collectionStringsSig, collections]);
+
+  const tr = (text: string): string => {
+    if (!text || appLanguage === 'en') return text;
+    return transMap[text] || text;
+  };
+  const isRtl = isRtlLanguage(appLanguage);
+
   const handleHadithCollectionClick = async (id: string) => {
     setActiveSurah(null);
     setDesktopTab('hadith');
@@ -79,9 +124,14 @@ export const Sidebar = () => {
       s.number.toString().includes(searchQuery)
   );
 
-  const filteredCollections = collections.filter((c) =>
-    c.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredCollections = collections.filter((c) => {
+    const q = searchQuery.toLowerCase();
+    return (
+      c.name.toLowerCase().includes(q) ||
+      tr(c.name).toLowerCase().includes(q) ||
+      (c.subtitle || '').toLowerCase().includes(q)
+    );
+  });
 
   const classicHadithCollections = filteredCollections.filter((c) => c.group === 'classic');
   const islamicContentHadith = filteredCollections.filter(
@@ -101,25 +151,31 @@ export const Sidebar = () => {
         <ScrollArea.Viewport className="h-full w-full pb-60 md:pb-40">
           {/* Clean Editorial Mobile Header matching other pages (Surahs, Media, Library, Saved) */}
           <div className="md:hidden px-6 pt-5 pb-4 border-b border-stone-200/70">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveSurah(null);
-                useHadithStore.getState().setActiveCollectionId(null);
-                setDesktopTab('discover');
-                setMobileTab('discover');
-              }}
-              className="inline-flex items-center gap-2 text-xs font-medium text-stone-500 hover:text-brand-accent transition-colors mb-3 focus:outline-none"
-            >
-              <ArrowLeft size={15} />
-              <span>Back to Home</span>
-            </button>
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveSurah(null);
+                  useHadithStore.getState().setActiveCollectionId(null);
+                  setDesktopTab('discover');
+                  setMobileTab('discover');
+                }}
+                className="inline-flex items-center gap-2 text-xs font-medium text-stone-500 hover:text-brand-accent transition-colors focus:outline-none"
+              >
+                <ArrowLeft size={15} />
+                <span>{tr(SIDEBAR_HADITH_STRINGS.backToHome)}</span>
+              </button>
+              <GlobalLanguagePicker align="right" />
+            </div>
             <p className="font-amiri text-xl text-brand-accent mb-0.5">الحديث النبوي</p>
-            <h1 className="font-playfair text-2xl font-bold text-stone-900 tracking-tight">
-              Hadith &amp; Sunnah
+            <h1
+              className="font-playfair text-2xl font-bold text-stone-900 tracking-tight"
+              dir={isRtl ? 'rtl' : 'ltr'}
+            >
+              {tr(SIDEBAR_HADITH_STRINGS.hadithSunnah)}
             </h1>
-            <p className="text-xs text-stone-500 mt-1">
-              Browse classical books, HadeethEnc &amp; PDF editions.
+            <p className="text-xs text-stone-500 mt-1" dir={isRtl ? 'rtl' : 'ltr'}>
+              {tr(SIDEBAR_HADITH_STRINGS.hadithDesc)}
             </p>
           </div>
 
@@ -133,7 +189,11 @@ export const Sidebar = () => {
                 />
                 <input
                   type="text"
-                  placeholder="Search by name or number..."
+                  placeholder={
+                    activeTab === 'hadith'
+                      ? tr(SIDEBAR_HADITH_STRINGS.searchPlaceholder)
+                      : 'Search by name or number...'
+                  }
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full pl-7 pr-2 py-2.5 bg-transparent border-none outline-none text-stone-900 placeholder:text-stone-400 text-sm"
@@ -199,11 +259,14 @@ export const Sidebar = () => {
             </div>
           ) : activeTab === 'hadith' ? (
             <div className="flex flex-col gap-6 py-2">
-              {/* Group 1: Classical Hadith Books (Old Hadith Data) */}
+              {/* Group 1: Classical Hadith Books */}
               {classicHadithCollections.length > 0 && (
                 <div>
-                  <p className="pb-2 text-[11px] font-mono uppercase tracking-widest text-stone-400">
-                    Classical Hadith Books
+                  <p
+                    className="pb-2 text-[11px] font-mono uppercase tracking-widest text-stone-400"
+                    dir={isRtl ? 'rtl' : 'ltr'}
+                  >
+                    {tr(SIDEBAR_HADITH_STRINGS.classicalBooks)}
                   </p>
                   <div className="divide-y divide-stone-200/60">
                     {classicHadithCollections.map((collection) => {
@@ -232,17 +295,17 @@ export const Sidebar = () => {
                                 : 'text-stone-400 group-hover:text-brand-accent'
                             )}
                           />
-                          <div className="flex-1 min-w-0">
+                          <div className="flex-1 min-w-0" dir={isRtl ? 'rtl' : 'ltr'}>
                             <span
                               className={cn(
                                 'font-semibold text-sm block mb-0.5 truncate',
                                 isSelected ? 'text-brand-accent' : 'text-stone-900'
                               )}
                             >
-                              {collection.name}
+                              {tr(collection.name)}
                             </span>
                             <span className="text-xs text-stone-500 line-clamp-1">
-                              {collection.subtitle || collection.id}
+                              {tr(collection.subtitle || collection.id)}
                             </span>
                           </div>
                         </a>
@@ -252,11 +315,14 @@ export const Sidebar = () => {
                 </div>
               )}
 
-              {/* Group 2: Islamic Content Encyclopedia & Portals (Separated) */}
+              {/* Group 2: Islamic Content Encyclopedia & Portals */}
               {islamicContentHadith.length > 0 && (
                 <div className="pt-4 border-t border-stone-200/70">
-                  <p className="pb-2 text-[11px] font-mono uppercase tracking-widest text-brand-accent">
-                    Encyclopedia & Explanations
+                  <p
+                    className="pb-2 text-[11px] font-mono uppercase tracking-widest text-brand-accent"
+                    dir={isRtl ? 'rtl' : 'ltr'}
+                  >
+                    {tr(SIDEBAR_HADITH_STRINGS.encyclopediaExplanations)}
                   </p>
                   <div className="divide-y divide-stone-200/60">
                     {islamicContentHadith.map((collection) => {
@@ -285,17 +351,17 @@ export const Sidebar = () => {
                                 : 'text-brand-accent/70 group-hover:text-brand-accent'
                             )}
                           />
-                          <div className="flex-1 min-w-0">
+                          <div className="flex-1 min-w-0" dir={isRtl ? 'rtl' : 'ltr'}>
                             <span
                               className={cn(
                                 'font-semibold text-sm block mb-0.5 truncate',
                                 isSelected ? 'text-brand-accent' : 'text-stone-900'
                               )}
                             >
-                              {collection.name}
+                              {tr(collection.name)}
                             </span>
                             <span className="text-xs text-stone-500 line-clamp-1">
-                              {collection.subtitle || collection.id}
+                              {tr(collection.subtitle || collection.id)}
                             </span>
                           </div>
                         </a>
@@ -307,8 +373,11 @@ export const Sidebar = () => {
               {/* Group 3: Complete Hadith PDFs (At the End of Hadith) */}
               {hadithPdfCollection && (
                 <div className="pt-4 border-t border-stone-200/70">
-                  <p className="pb-2 text-[11px] font-mono uppercase tracking-widest text-brand-accent">
-                    Complete Hadith PDFs
+                  <p
+                    className="pb-2 text-[11px] font-mono uppercase tracking-widest text-brand-accent"
+                    dir={isRtl ? 'rtl' : 'ltr'}
+                  >
+                    {tr(SIDEBAR_HADITH_STRINGS.completeHadithPdfs)}
                   </p>
                   <a
                     href={getHadithHref(hadithPdfCollection.id)}
@@ -334,7 +403,7 @@ export const Sidebar = () => {
                           : 'text-brand-accent/70 group-hover:text-brand-accent'
                       )}
                     />
-                    <div className="flex-1 min-w-0">
+                    <div className="flex-1 min-w-0" dir={isRtl ? 'rtl' : 'ltr'}>
                       <span
                         className={cn(
                           'font-semibold text-sm block mb-0.5 truncate',
@@ -343,10 +412,10 @@ export const Sidebar = () => {
                             : 'text-stone-900'
                         )}
                       >
-                        {hadithPdfCollection.name}
+                        {tr(hadithPdfCollection.name)}
                       </span>
                       <span className="text-xs text-stone-500 line-clamp-1">
-                        {hadithPdfCollection.subtitle}
+                        {tr(hadithPdfCollection.subtitle || '')}
                       </span>
                     </div>
                   </a>

@@ -6,6 +6,9 @@ export interface HadithCollection {
   slug: string;
   group: 'classic' | 'islamiccontent';
   subtitle?: string;
+  writerName?: string;
+  writerDeath?: string;
+  aboutWriter?: string | null;
   hadithsCount?: number;
   chaptersCount?: number;
 }
@@ -96,19 +99,19 @@ interface HadithState {
 const API_KEY = '$2y$10$NNjpo1NFuYK1PInFLICucGH157hfEK3wDROSsVmYSfzRpO3ijNu';
 
 const DEFAULT_CLASSIC_COLLECTIONS: HadithCollection[] = [
-  { id: 'sahih-bukhari', slug: 'sahih-bukhari', name: 'Sahih Bukhari', group: 'classic', subtitle: 'Imam Al-Bukhari', hadithsCount: 7276, chaptersCount: 99 },
-  { id: 'sahih-muslim', slug: 'sahih-muslim', name: 'Sahih Muslim', group: 'classic', subtitle: 'Imam Muslim', hadithsCount: 7564, chaptersCount: 56 },
-  { id: 'al-tirmidhi', slug: 'al-tirmidhi', name: "Jami' Al-Tirmidhi", group: 'classic', subtitle: 'Imam At-Tirmidhi', hadithsCount: 3956, chaptersCount: 50 },
-  { id: 'abu-dawood', slug: 'abu-dawood', name: 'Sunan Abu Dawood', group: 'classic', subtitle: 'Imam Abu Dawood', hadithsCount: 5274, chaptersCount: 43 },
-  { id: 'ibn-e-majah', slug: 'ibn-e-majah', name: 'Sunan Ibn-e-Majah', group: 'classic', subtitle: 'Imam Ibn Majah', hadithsCount: 4341, chaptersCount: 39 },
-  { id: 'sunan-nasai', slug: 'sunan-nasai', name: "Sunan An-Nasa'i", group: 'classic', subtitle: "Imam An-Nasa'i", hadithsCount: 5761, chaptersCount: 52 },
-  { id: 'mishkat', slug: 'mishkat', name: 'Mishkat Al-Masabih', group: 'classic', subtitle: 'Al-Khatib Al-Tabrizi', hadithsCount: 6293, chaptersCount: 29 },
+  { id: 'sahih-bukhari', slug: 'sahih-bukhari', name: 'Sahih Bukhari', group: 'classic', subtitle: 'Imam Bukhari · 7,276 Hadiths', writerName: 'Imam Bukhari', writerDeath: '256 ھ', hadithsCount: 7276, chaptersCount: 99 },
+  { id: 'sahih-muslim', slug: 'sahih-muslim', name: 'Sahih Muslim', group: 'classic', subtitle: 'Imam Muslim · 7,564 Hadiths', writerName: 'Imam Muslim', writerDeath: '261 ھ', hadithsCount: 7564, chaptersCount: 56 },
+  { id: 'al-tirmidhi', slug: 'al-tirmidhi', name: "Jami' Al-Tirmidhi", group: 'classic', subtitle: "Abu 'Isa Muhammad at-Tirmidhi · 3,956 Hadiths", writerName: "Abu 'Isa Muhammad at-Tirmidhi", writerDeath: '279 ھ', hadithsCount: 3956, chaptersCount: 50 },
+  { id: 'abu-dawood', slug: 'abu-dawood', name: 'Sunan Abu Dawood', group: 'classic', subtitle: 'Imam Abu Dawud · 5,274 Hadiths', writerName: 'Imam Abu Dawud', writerDeath: '275 ھ', hadithsCount: 5274, chaptersCount: 43 },
+  { id: 'ibn-e-majah', slug: 'ibn-e-majah', name: 'Sunan Ibn-e-Majah', group: 'classic', subtitle: 'Imam Ibn Majah · 4,341 Hadiths', writerName: 'Imam Ibn Majah', writerDeath: '273 ھ', hadithsCount: 4341, chaptersCount: 39 },
+  { id: 'sunan-nasai', slug: 'sunan-nasai', name: "Sunan An-Nasa'i", group: 'classic', subtitle: "Imam An-Nasa'i · 5,761 Hadiths", writerName: "Imam Ahmad an-Nasa'i", writerDeath: '303 ھ', hadithsCount: 5761, chaptersCount: 52 },
+  { id: 'mishkat', slug: 'mishkat', name: 'Mishkat Al-Masabih', group: 'classic', subtitle: 'Imam Khatib at-Tabrizi · 6,293 Hadiths', writerName: 'Imam Khatib at-Tabrizi', writerDeath: '741 ھ', hadithsCount: 6293, chaptersCount: 29 },
 ];
 
 const ISLAMIC_CONTENT_COLLECTIONS: HadithCollection[] = [
-  { id: 'hadeethenc', slug: 'hadeethenc', name: 'HadeethEnc Encyclopedia', group: 'islamiccontent', subtitle: 'Multilingual · Explanations & Hints' },
-  { id: 'islamhouse-sunnah', slug: 'islamhouse-sunnah', name: 'IslamHouse Sunnah Archive', group: 'islamiccontent', subtitle: '1,271+ Sunnah Materials' },
-  { id: 'risala-hadith', slug: 'risala-hadith', name: 'Risalat Al-Haramain Hadiths', group: 'islamiccontent', subtitle: 'Two Holy Mosques Portal' },
+  { id: 'hadeethenc', slug: 'hadeethenc', name: 'HadeethEnc Encyclopedia', group: 'islamiccontent', subtitle: '66 Languages · Explanations & Hints' },
+  { id: 'islamhouse-sunnah', slug: 'islamhouse-sunnah', name: 'IslamHouse Sunnah Archive', group: 'islamiccontent', subtitle: '1,271+ Sunnah & Hadith Materials' },
+  { id: 'risala-hadith', slug: 'risala-hadith', name: 'Risalat Al-Haramain Hadiths', group: 'islamiccontent', subtitle: 'Two Holy Mosques Portal · Hadiths & Publications' },
   { id: 'hadith-pdfs', slug: 'hadith-pdfs', name: 'All Hadith PDF Books', group: 'islamiccontent', subtitle: 'Complete Bukhari, Muslim, Tirmidhi & 160+ PDFs' },
 ];
 
@@ -160,15 +163,18 @@ export const useHadithStore = create<HadithState>((set, get) => ({
       const json = await res.json();
       if (json.status === 200 && Array.isArray(json.books)) {
         const populatedBooks: HadithCollection[] = json.books
-          .filter((b: HadithBook) => (b.hadiths_count ?? 0) > 0)
+          .filter((b: HadithBook) => Number(b.hadiths_count || 0) > 0)
           .map((b: HadithBook) => ({
             id: b.bookSlug,
             slug: b.bookSlug,
             name: b.bookName.replace(/`/g, "'"),
             group: 'classic' as const,
-            subtitle: `${b.writerName} · ${(b.hadiths_count || 0).toLocaleString()} Hadiths`,
-            hadithsCount: b.hadiths_count || 0,
-            chaptersCount: b.chapters_count || 0,
+            subtitle: `${b.writerName.replace(/`/g, "'")} · ${Number(b.hadiths_count || 0).toLocaleString()} Hadiths`,
+            writerName: b.writerName.replace(/`/g, "'"),
+            writerDeath: b.writerDeath,
+            aboutWriter: b.aboutWriter,
+            hadithsCount: Number(b.hadiths_count || 0),
+            chaptersCount: Number(b.chapters_count || 0),
           }));
         if (populatedBooks.length > 0) {
           set({
@@ -239,6 +245,8 @@ export const useHadithStore = create<HadithState>((set, get) => ({
       if (trimmed) {
         if (/^\d+$/.test(trimmed)) {
           url += `&hadithNumber=${encodeURIComponent(trimmed)}`;
+        } else if (/[\u0679\u067E\u0686\u0688\u0691\u0698\u06A9\u06AF\u06BA\u06BE\u06C1-\u06C3\u06CC\u06D2]/.test(trimmed)) {
+          url += `&hadithUrdu=${encodeURIComponent(trimmed)}`;
         } else if (/[\u0600-\u06FF]/.test(trimmed)) {
           url += `&hadithArabic=${encodeURIComponent(trimmed)}`;
         } else {
@@ -249,7 +257,8 @@ export const useHadithStore = create<HadithState>((set, get) => ({
         url += `&chapter=${encodeURIComponent(chapter)}`;
       }
       if (status) {
-        url += `&status=${encodeURIComponent(status)}`;
+        const apiStatus = status === "Da'eef" || status === 'Daif' ? 'Da`eef' : status;
+        url += `&status=${encodeURIComponent(apiStatus)}`;
       }
 
       const res = await fetch(url);
