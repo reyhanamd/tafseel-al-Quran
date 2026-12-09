@@ -23,6 +23,8 @@
     <meta name="author" content="Rehan Ahmad (rehan515ahmad@gmail.com)" />
     <meta name="creator" content="Rehan Ahmad" />
     <meta name="publisher" content="Tafseel-al-Qur'an" />
+    <meta name="application-name" content="Tafseel-al-Qur'an" />
+    <meta name="apple-mobile-web-app-title" content="Tafseel-al-Qur'an" />
     <meta
       name="robots"
       content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
@@ -58,8 +60,8 @@
       content="https://tafseel-al-quran.vercel.app/assets/aistudio/file_000000003b948210b0d793f33701051a_154fd145.png"
     />
     <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="1024" />
-    <meta property="og:image:height" content="1024" />
+    <meta property="og:image:width" content="1254" />
+    <meta property="og:image:height" content="1254" />
     <meta
       property="og:image:alt"
       content="Tafseel-al-Qur'an emblem featuring an open Holy Qur'an and illuminated mosque sanctuary"
@@ -84,52 +86,68 @@
       content="Tafseel-al-Qur'an emblem featuring an open Holy Qur'an and illuminated mosque sanctuary"
     />
 
-    <!-- Icons & Web App Manifest -->
+    <!-- Icons & Web App Manifest (Existing Logo) -->
     <link
       rel="icon"
+      type="image/png"
+      sizes="1254x1254"
+      href="/assets/aistudio/file_000000003b948210b0d793f33701051a_154fd145.png"
+    />
+    <link
+      rel="shortcut icon"
       type="image/png"
       href="/assets/aistudio/file_000000003b948210b0d793f33701051a_154fd145.png"
     />
     <link
       rel="apple-touch-icon"
+      sizes="1254x1254"
       href="/assets/aistudio/file_000000003b948210b0d793f33701051a_154fd145.png"
     />
     <link rel="manifest" href="/site.webmanifest" />
 
-    <!-- Comprehensive Schema.org Structured Data (Sitelinks, Dataset, APIs, Credits, FAQPage) -->
+    <!-- Primary WebSite Structured Data for Google Search Site Name Recognition -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "@id": "https://tafseel-al-quran.vercel.app/#website",
+        "url": "https://tafseel-al-quran.vercel.app/",
+        "name": "Tafseel-al-Qur'an",
+        "alternateName": [
+          "Tafseel Quran",
+          "Tafseel-al-Quran",
+          "tafseel-al-quran.vercel.app"
+        ],
+        "description": "Read all 114 Qur'an Surahs (6,236 verses) with Tafsir footnotes and audio, 40,465+ classical & encyclopedia Hadiths, reciters, lectures, books, fatwas, and khutbahs in 30+ languages.",
+        "inLanguage": ["en", "ar", "ur", "fr", "tr", "id", "es", "bn", "hi"],
+        "license": "https://www.apache.org/licenses/LICENSE-2.0",
+        "publisher": {
+          "@id": "https://tafseel-al-quran.vercel.app/#author"
+        },
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": {
+            "@type": "EntryPoint",
+            "urlTemplate": "https://tafseel-al-quran.vercel.app/surahs?q={search_term_string}"
+          },
+          "query-input": "required name=search_term_string"
+        }
+      }
+    </script>
+
+    <!-- Supporting Schema.org Structured Data (Sitelinks, Dataset, APIs, Credits, FAQPage) -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@graph": [
-          {
-            "@type": "WebSite",
-            "@id": "https://tafseel-al-quran.vercel.app/#website",
-            "url": "https://tafseel-al-quran.vercel.app/",
-            "name": "Tafseel-al-Qur'an",
-            "alternateName": ["Tafseel al-Quran", "Tafseel-al-Qur'an Islamic Knowledge Archive"],
-            "description": "Read all 114 Qur'an Surahs (6,236 verses) with Tafsir footnotes and audio, 40,465+ classical & encyclopedia Hadiths, reciters, lectures, books, fatwas, and khutbahs in 30+ languages.",
-            "inLanguage": ["en", "ar", "ur", "fr", "tr", "id", "es", "bn", "hi"],
-            "license": "https://www.apache.org/licenses/LICENSE-2.0",
-            "publisher": {
-              "@id": "https://tafseel-al-quran.vercel.app/#author"
-            },
-            "potentialAction": {
-              "@type": "SearchAction",
-              "target": {
-                "@type": "EntryPoint",
-                "urlTemplate": "https://tafseel-al-quran.vercel.app/surahs?q={search_term_string}"
-              },
-              "query-input": "required name=search_term_string"
-            }
-          },
           {
             "@type": "ImageObject",
             "@id": "https://tafseel-al-quran.vercel.app/#logo",
             "url": "https://tafseel-al-quran.vercel.app/assets/aistudio/file_000000003b948210b0d793f33701051a_154fd145.png",
             "contentUrl": "https://tafseel-al-quran.vercel.app/assets/aistudio/file_000000003b948210b0d793f33701051a_154fd145.png",
             "caption": "Tafseel-al-Qur'an emblem featuring an open Holy Qur'an and illuminated mosque sanctuary",
-            "width": 1024,
-            "height": 1024
+            "width": 1254,
+            "height": 1254
           },
           {
             "@type": "Person",
@@ -260,7 +278,7 @@
               { "@type": "WebAPI", "name": "HadeethEnc API (hadeethenc.com/api/v1)", "url": "https://hadeethenc.com/" },
               { "@type": "WebAPI", "name": "IslamHouse API v3 (api3.islamhouse.com/v3)", "url": "https://islamhouse.com/" },
               { "@type": "WebAPI", "name": "Risalat Al-Haramain API (risala.prh.gov.sa)", "url": "https://risala.prh.gov.sa/" },
-              { "@type": "WebSite", "name": "Islamic Content Portal (dev.islamiccontent.org)", "url": "https://dev.islamiccontent.org/" }
+              { "@type": "WebAPI", "name": "Islamic Content Portal (dev.islamiccontent.org)", "url": "https://dev.islamiccontent.org/" }
             ]
           },
           {

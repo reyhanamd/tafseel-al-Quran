@@ -244,7 +244,7 @@ export default function App() {
   React.useEffect(() => {
     if (typeof window === "undefined") return;
 
-    const origin = window.location.origin;
+    const origin = "https://tafseel-al-quran.vercel.app";
     let pageTitle = "Tafseel-al-Qur'an – Qur'an, Tafsir & Hadith Archive";
     let pageDescription =
       "Read 114 Qur'an Surahs with Tafsir & audio, 40,465+ Hadiths (Bukhari, Muslim, HadeethEnc), reciters, lectures & Islamic PDFs free on Tafseel-al-Qur'an.";
@@ -315,6 +315,7 @@ export default function App() {
     };
 
     setMetaContent('meta[name="description"]', pageDescription);
+    setMetaContent('meta[property="og:site_name"]', "Tafseel-al-Qur'an");
     setMetaContent('meta[property="og:title"]', pageTitle);
     setMetaContent('meta[property="og:description"]', pageDescription);
     setMetaContent('meta[property="og:url"]', currentUrl);
