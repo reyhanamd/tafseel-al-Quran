@@ -1,8 +1,10 @@
 # Contributing to Tafseel-al-Qur'an
 
-Thank you for your interest in contributing to **Tafseel-al-Qur'an** — an open, ad-free archive dedicated to the Holy Qur'an, authentic Tafsir, Prophetic Hadith, recitations, and Islamic scholarship.
+Thank you for your interest in contributing to **[Tafseel-al-Qur'an](https://tafseel-al-quran.vercel.app/)** — an open, ad-free archive dedicated to the Holy Qur'an, authentic Tafsir, Prophetic Hadith, recitations, and Islamic scholarship.
 
-- **Maintainer:** Rehan Ahmad ([rehan515ahmad@gmail.com](mailto:rehan515ahmad@gmail.com))
+- **Live Website:** [https://tafseel-al-quran.vercel.app/](https://tafseel-al-quran.vercel.app/)
+- **Repository:** [https://github.com/reyhanamd/Tafseel-al-Quran](https://github.com/reyhanamd/Tafseel-al-Quran)
+- **Maintainer:** Rehan Ahmad ([@reyhanamd](https://github.com/reyhanamd) · [rehan515ahmad@gmail.com](mailto:rehan515ahmad@gmail.com))
 - **Designed by:** Tahreem 🌻
 - **GitHub:** [https://github.com/reyhanamd](https://github.com/reyhanamd)
 

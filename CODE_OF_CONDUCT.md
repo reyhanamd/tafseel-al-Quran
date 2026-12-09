@@ -2,7 +2,7 @@
 
 ## Our Pledge
 
-Contributors and maintainers of **Tafseel-al-Qur'an** pledge to foster an open, welcoming, respectful, and sincere community centered around learning, accuracy, and service.
+Contributors and maintainers of **[Tafseel-al-Qur'an](https://tafseel-al-quran.vercel.app/)** ([github.com/reyhanamd/Tafseel-al-Quran](https://github.com/reyhanamd/Tafseel-al-Quran)) pledge to foster an open, welcoming, respectful, and sincere community centered around learning, accuracy, and service.
 
 ## Expected Behavior
 
@@ -17,4 +17,4 @@ Contributors and maintainers of **Tafseel-al-Qur'an** pledge to foster an open, 
 
 ## Contact & Enforcement
 
-Concerns or reports may be sent directly to the project maintainer **Rehan Ahmad** at [rehan515ahmad@gmail.com](mailto:rehan515ahmad@gmail.com).
+Concerns or reports may be sent directly to the project maintainer **Rehan Ahmad** ([@reyhanamd](https://github.com/reyhanamd)) at [rehan515ahmad@gmail.com](mailto:rehan515ahmad@gmail.com).

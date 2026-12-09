@@ -1671,13 +1671,22 @@ export default function App() {
                       <div className="space-y-2.5 text-sm text-stone-600">
                         <p>
                           Built &amp; Engineered by{" "}
-                          <strong className="font-semibold text-stone-900">Rehan Ahmad</strong>
+                          <strong className="font-semibold text-stone-900">Rehan Ahmad (@reyhanamd)</strong>
                         </p>
                         <p>
                           Designed by{" "}
                           <strong className="font-semibold text-stone-900">Tahreem 🌻</strong>
                         </p>
                         <div className="pt-0.5 flex flex-col items-start gap-1.5">
+                          <a
+                            href="https://tafseel-al-quran.vercel.app/"
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 text-xs font-mono text-brand-accent hover:text-stone-900 transition-colors"
+                          >
+                            <span>tafseel-al-quran.vercel.app</span>
+                            <ExternalLink size={11} />
+                          </a>
                           <a
                             href="mailto:rehan515ahmad@gmail.com"
                             className="inline-flex items-center gap-1.5 text-xs font-mono text-brand-accent hover:text-stone-900 transition-colors"
@@ -1686,13 +1695,13 @@ export default function App() {
                             <span>rehan515ahmad@gmail.com</span>
                           </a>
                           <a
-                            href="https://github.com/reyhanamd"
+                            href="https://github.com/reyhanamd/Tafseel-al-Quran"
                             target="_blank"
                             rel="noreferrer"
                             className="inline-flex items-center gap-1.5 text-xs font-mono text-brand-accent hover:text-stone-900 transition-colors"
                           >
                             <Github size={13} />
-                            <span>github.com/reyhanamd</span>
+                            <span>github.com/reyhanamd/Tafseel-al-Quran</span>
                             <ExternalLink size={11} />
                           </a>
                         </div>
@@ -1717,11 +1726,18 @@ export default function App() {
 
                   <div className="pt-6 border-t border-stone-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-stone-500">
                     <p>
-                      © 2026 Tafseel-al-Qur&apos;an · Apache-2.0 License · Open &amp; Ad-Free Islamic Knowledge
+                      © 2026{" "}
+                      <a
+                        href="https://tafseel-al-quran.vercel.app/"
+                        className="hover:text-brand-accent transition-colors underline-offset-2 hover:underline"
+                      >
+                        Tafseel-al-Qur&apos;an
+                      </a>{" "}
+                      · Apache-2.0 License · Open &amp; Ad-Free Islamic Knowledge
                     </p>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <span>
-                        Built by <strong className="font-semibold text-stone-800">Rehan Ahmad</strong>
+                        Built by <strong className="font-semibold text-stone-800">Rehan Ahmad (@reyhanamd)</strong>
                       </span>
                       <span className="text-stone-300" aria-hidden="true">·</span>
                       <span>

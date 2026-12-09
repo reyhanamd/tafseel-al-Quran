@@ -3,12 +3,23 @@
   <h1>Tafseel-al-Qur'an</h1>
   <p><strong>Read · Understand · Reflect</strong></p>
   <p>
+    <strong>🌐 Official Website:</strong> <a href="https://tafseel-al-quran.vercel.app/"><strong>https://tafseel-al-quran.vercel.app/</strong></a><br />
+    <strong>⭐ GitHub Repository:</strong> <a href="https://github.com/reyhanamd/Tafseel-al-Quran"><strong>github.com/reyhanamd/Tafseel-al-Quran</strong></a>
+  </p>
+  <p>
     A serene, ad-free Islamic knowledge web application uniting the complete <strong>Holy Qur'an</strong>, multilingual <strong>Tafsir &amp; footnotes</strong>, <strong>dedicated Qur'an &amp; Hadith PDF libraries</strong>, <strong>40,465+ Prophetic Hadiths</strong> across classical &amp; encyclopedia sources, <strong>global synchronized language &amp; Hinglish translation</strong>, <strong>Qur'an reciters</strong>, <strong>MP3/MP4 lectures</strong>, <strong>in-page PDF reading</strong>, and a universal <strong>Saved Archive</strong>.
   </p>
   <p>
-    <strong>Live App:</strong> <a href="https://tafseel-al-quran.vercel.app">https://tafseel-al-quran.vercel.app</a><br />
-    Built &amp; Engineered by <strong>Rehan Ahmad</strong> · Designed by <strong>Tahreem 🌻</strong><br />
-    Contact &amp; Content: <a href="mailto:rehan515ahmad@gmail.com">rehan515ahmad@gmail.com</a> · GitHub: <a href="https://github.com/reyhanamd">@reyhanamd</a>
+    <a href="https://tafseel-al-quran.vercel.app/">Home</a> ·
+    <a href="https://tafseel-al-quran.vercel.app/surahs">114 Surahs</a> ·
+    <a href="https://tafseel-al-quran.vercel.app/surahs/pdfs">Qur'an PDFs</a> ·
+    <a href="https://tafseel-al-quran.vercel.app/hadith">40,465+ Hadiths</a> ·
+    <a href="https://tafseel-al-quran.vercel.app/media">Audio &amp; Video</a> ·
+    <a href="https://tafseel-al-quran.vercel.app/library">Islamic Library</a>
+  </p>
+  <p>
+    Created, Built &amp; Engineered by <strong>Rehan Ahmad (<a href="https://github.com/reyhanamd">@reyhanamd</a>)</strong> · Designed by <strong>Tahreem 🌻</strong><br />
+    Contact &amp; Inquiries: <a href="mailto:rehan515ahmad@gmail.com">rehan515ahmad@gmail.com</a> · GitHub: <a href="https://github.com/reyhanamd">@reyhanamd</a>
   </p>
 </div>
 
@@ -33,9 +44,11 @@
 
 ## Overview
 
-**Tafseel-al-Qur'an** is built as an open, distraction-free reading sanctuary for daily study and deeper Islamic scholarship. Rather than scattering Qur'an recitation, Tafsir, Hadith books, scholarly explanations, audio/video lectures, and downloadable PDFs across dozens of disconnected websites, Tafseel-al-Qur'an brings them together in a single responsive workspace set on a warm alabaster canvas (`#FDFBF7`).
+**Tafseel-al-Qur'an** ([https://tafseel-al-quran.vercel.app/](https://tafseel-al-quran.vercel.app/))—created and maintained by **Rehan Ahmad ([@reyhanamd](https://github.com/reyhanamd))**—is built as an open, distraction-free reading sanctuary for daily study and deeper Islamic scholarship. Rather than scattering Qur'an recitation, Tafsir, Hadith books, scholarly explanations, audio/video lectures, and downloadable PDFs across dozens of disconnected websites, Tafseel-al-Qur'an brings them together in a single responsive workspace set on a warm alabaster canvas (`#FDFBF7`).
 
 Every resource streams live from verified Islamic content APIs without advertisements, clutter, or paywalls. Language preferences stay synchronized across Qur'an, Hadith, Library, and Media—including a custom **Hinglish (Roman Hindi/Urdu)** transliteration engine and automatic RTL typography for Arabic, Urdu, and Persian—while inline **MP3**, **MP4**, and multi-page **PDF** previews open directly inside every view.
+
+> **Share & Support:** Visit **[https://tafseel-al-quran.vercel.app/](https://tafseel-al-quran.vercel.app/)**, star the repository **[github.com/reyhanamd/Tafseel-al-Quran](https://github.com/reyhanamd/Tafseel-al-Quran)**, and share it with friends and family as *Sadaqah Jariyah*.
 
 ---
 
@@ -282,15 +295,16 @@ npm run preview
 
 | Role | Details |
 | :--- | :--- |
-| **Live Website** | [`https://tafseel-al-quran.vercel.app`](https://tafseel-al-quran.vercel.app) |
-| **Curated, Built & Engineered by** | **Rehan Ahmad** |
+| **Live Website** | [`https://tafseel-al-quran.vercel.app/`](https://tafseel-al-quran.vercel.app/) |
+| **GitHub Repository** | [`https://github.com/reyhanamd/Tafseel-al-Quran`](https://github.com/reyhanamd/Tafseel-al-Quran) |
+| **Curated, Built & Engineered by** | **Rehan Ahmad** ([@reyhanamd](https://github.com/reyhanamd)) |
 | **Designed by** | **Tahreem 🌻** |
-| **GitHub** | [`https://github.com/reyhanamd`](https://github.com/reyhanamd) (`@reyhanamd`) |
+| **GitHub Profile** | [`https://github.com/reyhanamd`](https://github.com/reyhanamd) (`@reyhanamd`) |
 | **Gmail (Content & Inquiries)** | [`rehan515ahmad@gmail.com`](mailto:rehan515ahmad@gmail.com) |
 
 </div>
 
-For content feedback, Islamic source verification, corrections, feature suggestions, or collaboration, feel free to reach out anytime at **[rehan515ahmad@gmail.com](mailto:rehan515ahmad@gmail.com)**.
+For content feedback, Islamic source verification, corrections, feature suggestions, or collaboration, feel free to reach out anytime at **[rehan515ahmad@gmail.com](mailto:rehan515ahmad@gmail.com)** or open an issue on **[@reyhanamd/Tafseel-al-Quran](https://github.com/reyhanamd/Tafseel-al-Quran)**.
 
 ---
 
@@ -298,10 +312,11 @@ For content feedback, Islamic source verification, corrections, feature suggesti
 
 This project is open source and licensed under the **[Apache License 2.0](LICENSE)** (`SPDX-License-Identifier: Apache-2.0`).
 
+- [Live Website — Tafseel-al-Qur'an](https://tafseel-al-quran.vercel.app/)
 - [Contributing Guide](CONTRIBUTING.md)
 - [Code of Conduct](CODE_OF_CONDUCT.md)
 - [Security Policy](SECURITY.md)
 
 <p align="center">
-  <em>© 2026 Tafseel-al-Qur'an · Built by Rehan Ahmad · Designed by Tahreem 🌻</em>
+  <em>© 2026 <a href="https://tafseel-al-quran.vercel.app/">Tafseel-al-Qur'an</a> · Built by Rehan Ahmad (<a href="https://github.com/reyhanamd">@reyhanamd</a>) · Designed by Tahreem 🌻</em>
 </p>
