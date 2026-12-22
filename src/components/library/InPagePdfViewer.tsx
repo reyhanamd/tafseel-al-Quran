@@ -26,7 +26,7 @@ export const InPagePdfViewer: React.FC<InPagePdfViewerProps> = ({ url, title }) 
     const host = pagesHostRef.current;
 
     if (host) {
-      host.innerHTML = '';
+      host.textContent = '';
     }
     setLoading(true);
     setError(null);
